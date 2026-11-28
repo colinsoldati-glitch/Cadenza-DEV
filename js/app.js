@@ -1,4 +1,4 @@
-import { requireAccount, initAccountUI, registerAccountHooks, showAccountOverview } from "./accounts.js";
+import { requireAccount, initAccountUI, registerAccountHooks, showAccountOverview, showHome } from "./accounts.js";
 import { locale, language, localizeFormation, localizePeriod } from "./i18n.js";
 import * as C18 from "./i18n.js";
 import { APP_VERSION, KEYS, $ } from "./config.js";
@@ -9,7 +9,7 @@ import {
   openAdminPinPrompt, maybeDisplayLatestAnnouncement, dismissWhatsNewModal, initAdminListeners
 } from "./admin.js";
 import {
-  registerPollsHooks, archiveFailedPollsIfNeeded, renderPolls,
+  registerPollsHooks, archiveFailedPollsIfNeeded, renderPolls, openExactPoll,
   updatePollConflictsWarning, checkEditPollArchiveLock, resetPollSlots, initPollsListeners
 } from "./polls.js";
 import {
@@ -17,7 +17,7 @@ import {
 } from "./agenda.js";
 import {
   registerEnsembleHooks, initServiceWorkerAndPush, showInstallTutorial,
-  proceedAfterTutorial, publishEnsembleNotification, switchTab, initEnsembleListeners, enterEnsemble, showOnboarding
+  proceedAfterTutorial, publishEnsembleNotification, switchTab, togglePushForGroup, testPushForGroup, initEnsembleListeners, enterEnsemble, showOnboarding
 } from "./ensemble.js";
 
 C18.initLanguage();
@@ -44,6 +44,7 @@ registerAgendaHooks({
 registerEnsembleHooks({
   archiveFailedPollsIfNeeded,
   renderPolls,
+  openExactPoll,
   renderAgenda,
   openAdminPinPrompt,
   maybeDisplayLatestAnnouncement
@@ -69,15 +70,13 @@ initEnsembleListeners();
   }
   await requireAccount();
   initAdminListeners();
-  registerAccountHooks({enter:enterEnsemble,onboarding:showOnboarding,tab:switchTab});
+  registerAccountHooks({enter:enterEnsemble,onboarding:showOnboarding,tab:switchTab,push:togglePushForGroup,test:testPushForGroup,tutorial:showInstallTutorial});
   initAccountUI();
   await initServiceWorkerAndPush();
   const isStandalone = window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone === true;
   if (isStandalone) localStorage.setItem(KEYS.tuto, "1");
-  if (!localStorage.getItem(KEYS.tuto) && !isStandalone) showInstallTutorial();
-  else {
-    if (!localStorage.getItem(KEYS.invite)) showAccountOverview();
-    else await proceedAfterTutorial();
-    maybeDisplayLatestAnnouncement();
-  }
+  // Home is the default even on the first authenticated visit. The install guide remains in Account.
+  if (!localStorage.getItem(KEYS.invite)) showHome();
+  else await proceedAfterTutorial();
+  maybeDisplayLatestAnnouncement();
 })();

@@ -38,4 +38,11 @@ test('auth, historical profile recovery, global absences and permission boundari
  // Fresh ensemble: atomic create+link; fresh member join requires own ownership index.
  await assertSucceeds(update(ref(db('charlie')),{'accounts/charlie/revision':1,'accounts/charlie/memberships/ens-c':'mbr-c','profileOwners/ens-c/mbr-c':'charlie','ensembles/ens-c':{id:'ens-c',name:'Trio',members:{'mbr-c':{id:'mbr-c',name:'Charlie',instrument:'Cello'}}}}));
  await assertSucceeds(update(ref(db('bob')),{'accounts/bob/revision':1,'accounts/bob/memberships/ens-c':'mbr-d','profileOwners/ens-c/mbr-d':'bob','ensembles/ens-c/members/mbr-d':{id:'mbr-d',name:'Bob',instrument:'Alto'}}));
+ // RC4: explicit deletion of the private account and owned replicas only.
+ await assertFails(set(ref(db('bob'),'accounts/alice'),null));
+ await assertFails(set(ref(db('alice'),'profileOwners/ens-a/mbr-a'),'__deleted__'));
+ await assertFails(update(ref(db('bob')),{'accounts/alice':null,'profileOwners/ens-a/mbr-a':'__deleted__'}));
+ await assertSucceeds(update(ref(db('alice')),{'accounts/alice':null,'ensembles/ens-a/members/mbr-a/unavailabilities':null,'ensembles/ens-a/members/mbr-a/pushEnabled':false,'ensembles/ens-a/members/mbr-a/fcmToken':null,'profileOwners/ens-a/mbr-a':'__deleted__','ensembles/ens-b/members/mbr-b/unavailabilities':null,'ensembles/ens-b/members/mbr-b/pushEnabled':false,'ensembles/ens-b/members/mbr-b/fcmToken':null,'profileOwners/ens-b/mbr-b':'__deleted__'}));
+ assert.equal((await get(ref(db('bob'),'ensembles/ens-a/polls/pol-a/votes/mbr-a'))).val(),'maybe');
+ await assertFails(update(ref(db('bob')),claim('bob','ens-a','mbr-a',2)));
  }finally{await env.cleanup();}});

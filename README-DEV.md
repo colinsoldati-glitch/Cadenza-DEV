@@ -24,3 +24,6 @@ Ces fichiers sont réservés au dépôt GitHub DEV. Ne jamais les publier sur le
 
 ## RC3
 Le bouton de test utilise FCM. Le Worker DEV doit être configuré (voir son guide). Les règles Firebase restent celles de la RC2. Un seul token par profil est conservé, comme dans la version historique.
+
+## RC4 — interface personnelle
+Le guide `GUIDE-RC4-DEV.md` remplace les instructions d'installation des versions précédentes pour cette RC. Publier les nouvelles règles uniquement dans quatuorsync; ne modifier aucun service Cloudflare. La suppression définitive est à tester uniquement avec un compte jetable. Voir les limites dans le guide.

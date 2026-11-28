@@ -851,3 +851,5 @@ export function initPollsListeners() {
 
   $("btn-open-poll").addEventListener("click", () => { resetPollSlots(); openModal("modal-poll"); });
 }
+
+export function openExactPoll(id){resetSmartScope();state.availFilterMode="all";collapsed.delete("todo");renderPolls();if(!state.currentEnsembleData?.polls?.[id])return showToast(tr("Ce créneau n’est plus actif."));detailId=id;openModal("modal-poll-detail");renderDetail();$("poll-detail-content").querySelector("button")?.focus({preventScroll:true});}

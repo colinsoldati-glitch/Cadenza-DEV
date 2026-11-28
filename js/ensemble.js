@@ -1,4 +1,4 @@
-import { claimProfile, currentUid, updateGlobalAbsences, unlinkEnsemble, showAccountOverview, hideAccountOverview } from "./accounts.js";
+import { claimProfile, currentUid, updateGlobalAbsences, unlinkEnsemble, showAccountOverview, showHome, hideAccountOverview, refreshGroupPicker, setHubNav } from "./accounts.js";
 import { locale, language, localizeFormation, localizePeriod } from "./i18n.js";
 import * as C18 from "./i18n.js";
 import {
@@ -118,7 +118,7 @@ export async function initServiceWorkerAndPush() {
     if (PUSH_WORKER_URL && await isSupported().catch(() => false)) {
       state.messagingInstance = getMessaging();
       onMessage(state.messagingInstance, (p) => {
-        if (isEnsemblePushActive()) { const msg = C18.notificationFor(p); triggerLocalSystemNotification(msg.title, msg.body); }
+        const msg = C18.notificationFor(p); triggerLocalSystemNotification(msg.title, msg.body, p.data?.url);
       });
     }
   } catch (e) { console.warn("SW init:", e); }
@@ -131,10 +131,10 @@ export function isEnsemblePushActive() {
   return Boolean(myId && state.currentEnsembleData?.members?.[myId]?.pushEnabled === true);
 }
 
-export async function triggerLocalSystemNotification(title, body) {
+export async function triggerLocalSystemNotification(title, body, url=window.location.href) {
   if (!PUSH_WORKER_URL) return;
   if (!("Notification" in window) || Notification.permission !== "granted") return;
-  const opts = { body, tag: "cadenza-update", renotify: true, data: { url: window.location.href } };
+  const opts = { body, tag: "cadenza-update", renotify: true, data: { url } };
   if (state.swRegistration?.showNotification) await state.swRegistration.showNotification(title, opts);
   else new Notification(title, opts);
 }
@@ -145,13 +145,14 @@ export async function fetchFcmTokenSafe() {
   catch (_) { return null; }
 }
 
-export async function togglePushForEnsemble() {
+export async function togglePushForGroup(ensId=state.session.activeEnsembleId, enabledHint) {
   if(!PUSH_WORKER_URL)return showToast("Notifications indisponibles.");
   haptic();
-  const ensId = state.session.activeEnsembleId, mbrId = state.session.ensembles[ensId]?.memberId;
-  const ensName = state.currentEnsembleData?.name || C18.t("cet ensemble");
-
-  if (isEnsemblePushActive()) {
+  const mbrId = state.session.ensembles[ensId]?.memberId;
+  if(!ensId||!mbrId)return;
+  const ensName = state.session.ensembles[ensId]?.ensembleName || C18.t("cet ensemble");
+  const enabled=typeof enabledHint==="boolean"?enabledHint:state.currentEnsembleData?.members?.[mbrId]?.pushEnabled===true;
+  if (enabled) {
     if (!ensId || !mbrId) return;
     try {
       await update(ref(db, `ensembles/${ensId}/members/${mbrId}`), { pushEnabled: false, fcmToken: null });
@@ -181,6 +182,8 @@ export async function togglePushForEnsemble() {
   await triggerLocalSystemNotification(`Cadenza — ${ensName}`, C18.t("Les alertes de l'ensemble sont activées."));
 }
 
+export function togglePushForEnsemble(){return togglePushForGroup().catch(handleFirebaseError);}
+export async function testPushForGroup(ensembleId){const result=await requestPush("/test",{ensembleId});showToast(result.sent===1?C18.t("Test accepté par FCM : vérifiez la réception."):C18.t("Aucune notification envoyée."));}
 export function updatePushUI() {
   const dot = $("notif-status-dot"), msg = $("push-status-msg"), toggle = $("btn-toggle-push"), test = $("btn-test-push");
   if (!("Notification" in window)) {
@@ -215,7 +218,7 @@ export function switchTab(tab) {
 export function showInstallTutorial() {
   hideAccountOverview();
   state.verifiedPopupEnsembleId=null; hooks.maybeDisplayLatestAnnouncement();
-  ["app-header", "app-nav", "view-agenda", "view-avail", "view-ensemble", "view-onboarding", "install-banner"].forEach((id) => $(id).classList.add("hidden"));
+  ["app-header", "app-nav", "view-agenda", "view-avail", "view-ensemble", "view-onboarding", "install-banner", "hub-nav"].forEach((id) => $(id).classList.add("hidden"));
   const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent);
   $("tuto-ios-card").classList.toggle("featured", isIOS);
   $("tuto-android-card").classList.toggle("featured", !isIOS);
@@ -289,25 +292,27 @@ export async function proceedAfterTutorial() {
     } catch (err) { handleFirebaseError(err); }
     return showOnboarding();
   }
-  showAccountOverview();
+  showHome();
 }
 
 export function showOnboarding() {
   hideAccountOverview();
   state.verifiedPopupEnsembleId=null; state.currentEnsembleData=null;
   state.unsubscribeEnsemble?.(); state.unsubscribeEnsemble=null; hooks.maybeDisplayLatestAnnouncement();
-  ["view-install-tuto", "app-header", "app-nav", "view-agenda", "view-avail", "view-ensemble"].forEach((id) => $(id).classList.add("hidden"));
+  ["view-install-tuto", "app-header", "app-nav", "hub-nav", "view-agenda", "view-avail", "view-ensemble"].forEach((id) => $(id).classList.add("hidden"));
   $("view-onboarding").classList.remove("hidden");
 }
 
-export function enterEnsemble(ensembleId) {
+export function enterEnsemble(ensembleId, pollId=null) {
   hideAccountOverview();
-  if(!state.session.ensembles[ensembleId])return showAccountOverview();
+  if(!state.session.ensembles[ensembleId])return showHome();
+  state.session.activeEnsembleId=ensembleId;saveSession();
+  setHubNav(null);refreshGroupPicker(ensembleId);$("btn-invite-top").classList.remove("hidden");
   state.verifiedPopupEnsembleId=null; state.currentEnsembleData=null; hooks.maybeDisplayLatestAnnouncement();
   ["view-install-tuto", "view-onboarding"].forEach((id) => $(id).classList.add("hidden"));
   ["app-header", "app-nav"].forEach((id) => $(id).classList.remove("hidden"));
   $("header-ensemble-name").textContent = state.session.ensembles[ensembleId]?.ensembleName || ensembleId;
-  switchTab("agenda");
+  switchTab(pollId?"avail":"agenda");window.scrollTo(0,0);
 
   if (state.unsubscribeEnsemble) state.unsubscribeEnsemble();
   state.unsubscribeEnsemble = onValue(ref(db, `ensembles/${ensembleId}`), (snap) => {
@@ -341,6 +346,7 @@ export function enterEnsemble(ensembleId) {
     }
     hooks.archiveFailedPollsIfNeeded();
     renderAll();
+    if(pollId){const target=pollId;pollId=null;hooks.openExactPoll?.(target);}
     state.verifiedPopupEnsembleId=state.currentEnsembleData?.members?.[myId]?ensembleId:null;
     hooks.maybeDisplayLatestAnnouncement();
   }, err=>{state.verifiedPopupEnsembleId=null;hooks.maybeDisplayLatestAnnouncement();handleFirebaseError(err);});
@@ -377,6 +383,7 @@ export async function publishEnsembleNotification(localized, options = {}) {
 
 export function renderAll() {
   if (!state.currentEnsembleData) return;
+  refreshGroupPicker(state.session.activeEnsembleId);
   $("header-ensemble-name").textContent = `${state.currentEnsembleData.name} • ${localizeFormation(state.currentEnsembleData.formation || "")}`;
   updatePushUI();
   hooks.renderAgenda();
@@ -391,7 +398,7 @@ function canAssign(data,actor){return !!data?.members?.[actor]&&(!managerId(data
 let managerContext=null, editMemberContext=null, leavingEnsemble=null;
 // Navigation locale, sans modifier les données ni les droits Firebase.
 function setEnsembleSection(section, focus = false) {
-  for (const tab of document.querySelectorAll('[data-ensemble-section]')) {
+  for (const tab of document.querySelectorAll('[data-ensemble-section]:not([hidden])')) {
     const active = tab.dataset.ensembleSection === section;
     tab.setAttribute('aria-selected', String(active));
     tab.tabIndex = active ? 0 : -1;
@@ -469,7 +476,7 @@ export function initEnsembleListeners() {
     if (tab) setEnsembleSection(tab.dataset.ensembleSection);
   });
   document.querySelector('.ensemble-tabs').addEventListener('keydown', e => {
-    const tabs = [...document.querySelectorAll('[data-ensemble-section]')], index = tabs.indexOf(document.activeElement);
+    const tabs = [...document.querySelectorAll('[data-ensemble-section]:not([hidden])')], index = tabs.indexOf(document.activeElement);
     if (index < 0 || !['ArrowLeft','ArrowRight','Home','End'].includes(e.key)) return;
     e.preventDefault();
     const next = e.key === 'Home' ? 0 : e.key === 'End' ? tabs.length - 1 : (index + (e.key === 'ArrowRight' ? 1 : -1) + tabs.length) % tabs.length;

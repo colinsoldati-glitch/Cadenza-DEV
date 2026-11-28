@@ -1,0 +1,10 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+// Load JS module via a data URL (the parent directory is a static website).
+const {projectHub,accountDeletionWrites}=await import('data:text/javascript;base64,'+Buffer.from(readFileSync(new URL('../js/account-model.js',import.meta.url))).toString('base64'));
+const data=[{id:'ens-b',s:{memberId:'b'},d:{name:'Duo',members:{b:{id:'b'},other:{id:'other'}},rehearsals:{x:{id:'x',date:'2027-01-02',startTime:'09:00'},past:{id:'past',date:'2026-01-02'}},polls:{p:{id:'p',date:'2027-01-03',votes:{other:'yes'}},done:{id:'done',date:'2027-01-03',votes:{b:'maybe'}}}}},{id:'ens-a',s:{memberId:'a'},d:{name:'Quatuor',members:{a:{id:'a'}},rehearsals:{y:{id:'y',date:'2027-01-01',startTime:'13:00'}},polls:{q:{id:'q',date:'2027-01-01'}}}}];
+test('dashboard aggregates future events chronologically across groups with stable identity',()=>{const copy=structuredClone(data);const r=projectHub(data,'2026-12-01');assert.deepEqual(r.events.map(e=>[e.id,e.ens,e.ensemble]),[['y','ens-a','Quatuor'],['x','ens-b','Duo']]);assert.deepEqual(data,copy);});
+test('dashboard shows the exact outstanding polls, never another musician’s response status',()=>{assert.deepEqual(projectHub(data,'2026-12-01').pending.map(p=>[p.id,p.ens]),[['q','ens-a'],['p','ens-b']]);});
+test('deletion plan clears only own personal data and replicas, locks historic profiles and releases manager role',()=>{const writes=accountDeletionWrites('u',[{id:'ens-a',mid:'a',owner:'u',d:{...data[1].d,memberManagerId:'a'}},{id:'ens-b',mid:'b',owner:'other',d:data[0].d}]);assert.deepEqual(writes,{'accounts/u':null,'ensembles/ens-a/members/a/pushEnabled':false,'ensembles/ens-a/members/a/fcmToken':null,'ensembles/ens-a/members/a/unavailabilities':null,'profileOwners/ens-a/a':'__deleted__','ensembles/ens-a/memberManagerId':null});assert(!Object.keys(writes).some(k=>k.includes('/votes')||k.includes('/rehearsals')||k.includes('ens-b')));});
+test('account with no ensembles can be deleted without touching other users',()=>assert.deepEqual(accountDeletionWrites('u',[]),{'accounts/u':null}));
