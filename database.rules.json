@@ -1,0 +1,38 @@
+{
+  "rules": {
+    "ensembles": {
+      ".read": true,
+      ".write": false,
+      "$ensembleId": {
+        ".read": true,
+        ".write": "newData.exists() || data.exists()",
+        ".validate": "newData.hasChildren(['id', 'name']) && newData.child('id').val() === $ensembleId"
+      }
+    },
+    "admin_config": {
+      ".read": false,
+      ".write": false
+    },
+    "admin_sessions": {
+      "last_check": {
+        ".read": false,
+        ".write": "newData.child('pin').isString() && newData.child('pin').val() === root.child('admin_config/secret_pin').val()"
+      }
+    },
+    "app_announcements": {
+      "latest": {
+        ".write": "newData.child('auth/pin').isString() && newData.child('auth/pin').val() === root.child('admin_config/secret_pin').val()",
+        "public": {
+          ".read": true
+        },
+        "auth": {
+          ".read": false
+        }
+      }
+    },
+    "app_feedback": {
+      ".read": true,
+      ".write": true
+    }
+  }
+}
