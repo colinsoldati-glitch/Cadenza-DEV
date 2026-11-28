@@ -2,7 +2,7 @@ import { claimProfile, currentUid, updateGlobalAbsences, unlinkEnsemble, showAcc
 import { locale, language, localizeFormation, localizePeriod } from "./i18n.js";
 import * as C18 from "./i18n.js";
 import {
-  FIREBASE_VAPID_KEY, PUSH_WORKER_URL, KEYS,
+  FIREBASE_VAPID_KEY, PUSH_WORKER_URL, KEYS, auth,
   db, ref, set, update, remove, onValue, get, runTransaction,
   getMessaging, getToken, onMessage, isSupported,
   state, $, saveSession, haptic, genId, esc,
@@ -115,7 +115,7 @@ export async function initServiceWorkerAndPush() {
   if (!("serviceWorker" in navigator)) return;
   try {
     state.swRegistration = await navigator.serviceWorker.register(new URL("../sw.js", import.meta.url), { scope: new URL("../", import.meta.url).href });
-    if (!window.CADENZA_DEV && await isSupported().catch(() => false)) {
+    if (PUSH_WORKER_URL && await isSupported().catch(() => false)) {
       state.messagingInstance = getMessaging();
       onMessage(state.messagingInstance, (p) => {
         if (isEnsemblePushActive()) { const msg = C18.notificationFor(p); triggerLocalSystemNotification(msg.title, msg.body); }
@@ -132,7 +132,7 @@ export function isEnsemblePushActive() {
 }
 
 export async function triggerLocalSystemNotification(title, body) {
-  if (window.CADENZA_DEV) return;
+  if (!PUSH_WORKER_URL) return;
   if (!("Notification" in window) || Notification.permission !== "granted") return;
   const opts = { body, tag: "cadenza-update", renotify: true, data: { url: window.location.href } };
   if (state.swRegistration?.showNotification) await state.swRegistration.showNotification(title, opts);
@@ -146,7 +146,7 @@ export async function fetchFcmTokenSafe() {
 }
 
 export async function togglePushForEnsemble() {
-  if(window.CADENZA_DEV)return showToast("DEV : notifications désactivées.");
+  if(!PUSH_WORKER_URL)return showToast("Notifications indisponibles.");
   haptic();
   const ensId = state.session.activeEnsembleId, mbrId = state.session.ensembles[ensId]?.memberId;
   const ensName = state.currentEnsembleData?.name || C18.t("cet ensemble");
@@ -170,6 +170,7 @@ export async function togglePushForEnsemble() {
   }
 
   const fcmToken = await fetchFcmTokenSafe();
+  if (!fcmToken) return showToast("FCM : impossible d’activer les notifications sur cet appareil.");
   if (ensId && mbrId) {
     try {
       await update(ref(db, `ensembles/${ensId}/members/${mbrId}`), { pushEnabled: true, ...(fcmToken ? { fcmToken } : {}) });
@@ -333,7 +334,7 @@ export function enterEnsemble(ensembleId) {
 
     const myId = mySes?.memberId, evt = state.currentEnsembleData.lastEvent;
     const targeted = !Array.isArray(evt?.targetMemberIds) || evt.targetMemberIds.includes(myId);
-    if (state.currentEnsembleData.members?.[myId]?.pushEnabled && evt && evt.timestamp > state.lastNotifiedTimestamp && evt.authorId !== myId && targeted) {
+    if (!state.currentEnsembleData.members?.[myId]?.fcmToken && state.currentEnsembleData.members?.[myId]?.pushEnabled && evt && evt.timestamp > state.lastNotifiedTimestamp && evt.authorId !== myId && targeted) {
       state.lastNotifiedTimestamp = evt.timestamp; localStorage.setItem(KEYS.evtTs, String(state.lastNotifiedTimestamp));
       const msg = C18.notificationFor(evt);
       triggerLocalSystemNotification(msg.title, msg.body);
@@ -345,15 +346,22 @@ export function enterEnsemble(ensembleId) {
   }, err=>{state.verifiedPopupEnsembleId=null;hooks.maybeDisplayLatestAnnouncement();handleFirebaseError(err);});
 }
 
+async function requestPush(path,body) {
+  const user=auth.currentUser;if(!user)throw Error("Compte requis");
+  const result=await fetch(PUSH_WORKER_URL+path,{method:"POST",headers:{"Content-Type":"application/json",Authorization:`Bearer ${await user.getIdToken()}`},body:JSON.stringify(body)});
+  const data=await result.json();if(!result.ok||data.failed)throw Error(data.error||"FCM a refusé un envoi");return data;
+}
+
 export async function publishEnsembleNotification(localized, options = {}) {
   // French fallback keeps older clients and the existing worker compatible.
   const { title, body } = localized.fr;
   if (!state.session.activeEnsembleId) return;
-  const authorId = state.session.ensembles[state.session.activeEnsembleId]?.memberId, ts = Date.now();
+  const ensembleId = state.session.activeEnsembleId;
+  const authorId = state.session.ensembles[ensembleId]?.memberId, ts = Date.now();
   state.lastNotifiedTimestamp = ts; localStorage.setItem(KEYS.evtTs, String(ts));
   const targetMemberIds = Array.isArray(options.targetMemberIds) ? options.targetMemberIds : null;
   try {
-    const ensembleRef = ref(db, `ensembles/${state.session.activeEnsembleId}`);
+    const ensembleRef = ref(db, `ensembles/${ensembleId}`);
     const lastEvent = { title, body, timestamp: ts, authorId, ...(targetMemberIds ? { targetMemberIds } : {}) };
     try { await update(ensembleRef, { lastEvent: { ...lastEvent, localized } }); }
     catch (error) {
@@ -361,10 +369,8 @@ export async function publishEnsembleNotification(localized, options = {}) {
       await update(ensembleRef, { lastEvent });
     }
     if (PUSH_WORKER_URL) {
-      fetch(PUSH_WORKER_URL, {
-        method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ensembleId: state.session.activeEnsembleId, title, body, localized, authorId, ...(targetMemberIds ? { targetMemberIds } : {}), url: getInviteUrl(state.session.activeEnsembleId) })
-      }).catch(() => {});
+      try { await requestPush("/", {ensembleId,timestamp:ts}); }
+      catch (error) { console.warn("Push delivery:", error.message); showToast("Notification push : envoi non confirmé."); }
     }
   } catch (err) { handleFirebaseError(err); }
 }
@@ -523,8 +529,8 @@ export function initEnsembleListeners() {
       const ensembleName = $("create-ensemble-name").value.trim(), formation = $("create-formation").value;
       const memberName = $("create-member-name").value.trim(), instrument = $("create-member-instrument").value.trim();
       const ensembleId = genId("ens"), memberId = genId("mbr");
-      const pushEnabled = "Notification" in window && Notification.permission === "granted";
-      const fcmToken = pushEnabled ? await fetchFcmTokenSafe() : null;
+      const fcmToken = "Notification" in window && Notification.permission === "granted" ? await fetchFcmTokenSafe() : null;
+      const pushEnabled = Boolean(fcmToken);
 
       await claimProfile(ensembleId,memberId,null,{
         id: ensembleId, name: ensembleName, formation, autoRemindEve: true, createdAt: Date.now(),
@@ -553,8 +559,8 @@ export function initEnsembleListeners() {
       const dup = Object.values(d.members || {}).find((m) => m.name?.trim().toLowerCase() === name.toLowerCase());
       const finalizeJoin = async (memberId, finalName, isRestore) => {
         try{
-          const pushEnabled = "Notification" in window && Notification.permission === "granted";
-          const fcmToken = pushEnabled ? await fetchFcmTokenSafe() : null;
+          const fcmToken = "Notification" in window && Notification.permission === "granted" ? await fetchFcmTokenSafe() : null;
+          const pushEnabled = Boolean(fcmToken);
           await claimProfile(code,memberId,isRestore?null:{id:memberId,name:finalName,instrument,pushEnabled,...(fcmToken?{fcmToken}:{}),joinedAt:Date.now()});
           window.history.replaceState({}, "", window.location.pathname);
           showToast(isRestore ? C18.tt`Profil de ${finalName} restauré.` : C18.tt`Bienvenue dans ${d.name}.`);
@@ -685,8 +691,10 @@ export function initEnsembleListeners() {
   $("btn-test-push").addEventListener("click", async () => {
     haptic();
     if (!isEnsemblePushActive()) return showToast(C18.t("Activez d'abord les notifications."));
-    await triggerLocalSystemNotification(`Cadenza — ${state.currentEnsembleData?.name || "Ensemble"}`, C18.t("Test réussi : vos notifications fonctionnent."));
-    showToast(C18.t("Notification de test envoyée."));
+    try {
+      const result=await requestPush("/test",{ensembleId:state.session.activeEnsembleId});
+      showToast(result.sent===1?"Test accepté par FCM : vérifiez la réception.":"Aucune notification envoyée.");
+    } catch(err){showToast("Test push : "+err.message);}
   });
 
   $("btn-share-invite").addEventListener("click", () => shareOrCopy(getInviteUrl(state.session.activeEnsembleId), `Cadenza — ${state.currentEnsembleData.name}`, C18.tt`Rejoignez l'agenda de ${state.currentEnsembleData.name} sur Cadenza :`, C18.t("Lien d'invitation copié.")));

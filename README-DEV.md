@@ -1,7 +1,7 @@
 # Cadenza DEV — protocole de test
 
 Site : https://dev.cadenzaapp.ch/app/ — Firebase : `quatuorsync`.
-Ces fichiers sont réservés au dépôt GitHub DEV. Ne jamais les publier sur le dépôt officiel. Aucun identifiant Firebase de production ne subsiste dans le code JavaScript. Les services de notification et d'abonnement calendrier externes et Analytics sont désactivés. Le téléchargement ICS local reste disponible.
+Ces fichiers sont réservés au dépôt GitHub DEV. Ne jamais les publier sur le dépôt officiel. Aucun identifiant Firebase de production ne subsiste dans le code JavaScript. Les services calendrier et notifications utilisent exclusivement les endpoints DEV. Analytics reste désactivé. Le téléchargement ICS local reste disponible.
 
 ## Préparation (une seule fois)
 1. Dans GitHub, vérifier le dépôt DEV, Settings > Pages, domaine dev.cadenzaapp.ch, Enforce HTTPS. Publier depuis la branche et le dossier configurés. Les fichiers index.html, CNAME, .nojekyll, app/ et js/ doivent être à la racine du dossier publié. Le ZIP contient directement ces fichiers (pas de dossier intermédiaire). Si l'interface d'envoi n'affiche pas .nojekyll, créer ce fichier vide manuellement sur GitHub.
@@ -21,3 +21,6 @@ Ces fichiers sont réservés au dépôt GitHub DEV. Ne jamais les publier sur le
 
 ## Contrôles locaux
 `node --test tests/dev-isolation.test.mjs` teste le bloc d'initialisation avec des doublures, pas le réseau réel. Les deux versions passent 3 tests d'isolation chacune. La v23 passe en plus les 5 tests du modèle d'absences (`node --test tests/model.test.mjs`). Les règles Firebase réelles, la délivrabilité des e-mails, le navigateur et la migration complète restent à valider sur quatuorsync. La v23 n'est pas validée pour la production.
+
+## RC3
+Le bouton de test utilise FCM. Le Worker DEV doit être configuré (voir son guide). Les règles Firebase restent celles de la RC2. Un seul token par profil est conservé, comme dans la version historique.
