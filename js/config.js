@@ -4,9 +4,9 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/13.4.0/firebas
 import { getDatabase, ref, set, update, remove, onValue, get, runTransaction } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-database.js";
 import { getMessaging, getToken, onMessage, isSupported } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-messaging.js";
 
-export const APP_VERSION = "v23.0.0-rc1-DEV";
+export const APP_VERSION = "v23.0.0-rc2-DEV";
 export const FIREBASE_VAPID_KEY = null;
-export const CALENDAR_SERVICE_URL = null;
+export const CALENDAR_SERVICE_URL = "https://cadenza-calendar-dev.pages.dev";
 export const PUSH_WORKER_URL = null;
 
 export const KEYS = {

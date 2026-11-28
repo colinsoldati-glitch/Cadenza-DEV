@@ -1,7 +1,7 @@
 import { locale, language, localizeFormation, localizePeriod } from "./i18n.js";
 import * as C18 from "./i18n.js";
 import {
-  db, ref, set, update, remove,
+  db, auth, ref, set, update, remove,
   state, $, haptic, genId, esc, getEventMeta, CALENDAR_SERVICE_URL, copyTextReliable,
   showToast, handleFirebaseError, formatDateFr
 } from "./config.js";
@@ -103,7 +103,9 @@ function openCalendarSubscription() {
 }
 async function calendarRequest(path, body) {
   if (!CALENDAR_SERVICE_URL) throw new Error("DEV: external calendar disabled");
-  const res = await fetch(`${CALENDAR_SERVICE_URL}/api/${path}`, {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),credentials:'omit',cache:'no-store',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(15000)});
+  const user=auth.currentUser; if(!user?.emailVerified)throw new Error('auth required');
+  const idToken=await user.getIdToken();
+  const res = await fetch(`${CALENDAR_SERVICE_URL}/api/${path}`, {method:'POST',headers:{'Content-Type':'application/json',Authorization:`Bearer ${idToken}`},body:JSON.stringify(body),credentials:'omit',cache:'no-store',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(15000)});
   const data = await res.json();
   if (!res.ok) throw new Error('calendar service unavailable');
   return data;
