@@ -1,4 +1,4 @@
-const CACHE_NAME = "cadenza-cache-v22.1.4-DEV";
+const CACHE_NAME = "cadenza-cache-v23.0.0-rc1-DEV";
 const APP_SHELL = [
   "./",
   "./index.html",
@@ -24,7 +24,6 @@ const APP_SHELL = [
   "./icons/dev-192.png",
   "./icons/dev-512.png",
   "./js/config.js",
-  "./js/firebase-environment.js",
   "./js/i18n.js",
   "./js/translations.js",
   "./js/ui.js",
@@ -32,6 +31,9 @@ const APP_SHELL = [
   "./js/polls.js",
   "./js/agenda.js",
   "./js/ensemble.js",
+  "./js/firebase-environment.js",
+  "./js/accounts.js",
+  "./js/account-model.js",
   "./js/app.js"
 ];
 

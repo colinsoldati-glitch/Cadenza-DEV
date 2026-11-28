@@ -4,7 +4,7 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/13.4.0/firebas
 import { getDatabase, ref, set, update, remove, onValue, get, runTransaction } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-database.js";
 import { getMessaging, getToken, onMessage, isSupported } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-messaging.js";
 
-export const APP_VERSION = "v22.1.4-DEV";
+export const APP_VERSION = "v23.0.0-rc1-DEV";
 export const FIREBASE_VAPID_KEY = null;
 export const CALENDAR_SERVICE_URL = null;
 export const PUSH_WORKER_URL = null;
@@ -41,12 +41,14 @@ if (!allowedDevHosts.has(location.hostname) || window.CADENZA_DEV !== true ||
 }
 const app = initializeApp(DEV_FIREBASE_CONFIG);
 
+import { getAuth } from "https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js";
+export const auth = getAuth(app);
 export const db = getDatabase(app);
 export { ref, set, update, remove, onValue, get, runTransaction, getMessaging, getToken, onMessage, isSupported };
 
 // État partagé de l'application
 export const state = {
-  session: JSON.parse(localStorage.getItem(KEYS.session) || "null") || { activeEnsembleId: null, ensembles: {} },
+  session: { activeEnsembleId: null, ensembles: {} },
   currentEnsembleData: null,
   verifiedPopupEnsembleId: null,
   unsubscribeEnsemble: null,
@@ -93,12 +95,13 @@ export const state = {
 
 // Utilitaires DOM & Système
 export const $ = (id) => document.getElementById(id);
-export const saveSession = () => localStorage.setItem(KEYS.session, JSON.stringify(state.session));
+export const saveSession = () => { if(auth.currentUser) localStorage.setItem(`cadenza_active_${auth.currentUser.uid}`, JSON.stringify(state.session.activeEnsembleId)); };
 export const haptic = () => navigator.vibrate && navigator.vibrate(10);
-export const genId = (p) => `${p}-${Array.from({ length: 6 }, () => "abcdefghijklmnopqrstuvwxyz0123456789"[Math.floor(Math.random() * 36)]).join("")}`;
+export const genId = (p) => `${p}-${Array.from(crypto.getRandomValues(new Uint8Array(p === "ens" ? 16 : 12)), n => n.toString(16).padStart(2,"0")).join("")}`;
 export const esc = (s) => String(s || "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#039;" }[c]));
 
 export function getVoterDeviceId() {
+  if(auth.currentUser) return auth.currentUser.uid;
   let id = localStorage.getItem(KEYS.voter);
   if (!id) { id = genId("usr"); localStorage.setItem(KEYS.voter, id); }
   return id;
@@ -123,7 +126,7 @@ export function handleFirebaseError(err) {
   console.error("Firebase error:", err);
   const msg = String(err?.message || err || "");
   $("firebase-error-text").textContent = (msg.toLowerCase().includes("permission") || err?.code === "PERMISSION_DENIED")
-    ? C18.t("Accès refusé par Firebase : autorisez .read et .write sur \"ensembles\".")
+    ? C18.t("Accès refusé par Firebase. Vérifiez votre compte et vos droits.")
     : C18.tt`Erreur de synchronisation Firebase : ${msg}`;
   $("firebase-error-banner").classList.remove("hidden");
   showToast(C18.t("Erreur de connexion à la base de données."));
