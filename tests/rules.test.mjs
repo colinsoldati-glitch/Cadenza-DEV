@@ -30,6 +30,12 @@ test('auth, historical profile recovery, global absences and permission boundari
  await assertFails(set(ref(db('alice'),'accounts/alice/colors/ens-a'),'not a color'));
  await assertFails(set(ref(db('alice'),'accounts/alice/colors/ens-unknown'),'#123abc'));
  await assertFails(get(ref(db('bob'),'accounts/alice/colors')));
+ await assertSucceeds(set(ref(db('alice'),'accounts/alice/groupPreferences/ens-a'),{favorite:true,icon:'duo'}));
+ await assertFails(set(ref(db('bob'),'accounts/alice/groupPreferences/ens-a/favorite'),false));
+ await assertFails(set(ref(db('alice'),'accounts/alice/groupPreferences/ens-a/icon'),'invalid'));
+ await assertFails(set(ref(db('alice'),'accounts/alice/groupPreferences/ens-unknown/favorite'),true));
+ await assertFails(set(ref(db('alice'),'accounts/alice/groupPreferences/ens-a/extra'),true));
+ await assertFails(get(ref(db('bob'),'accounts/alice/groupPreferences')));
  const newAbs={id:'una-new',startDate:'2027-02-01',endDate:'2027-02-05',reason:'Tournee'};
  const writes={'accounts/alice/revision':3,'accounts/alice/absences/una-new':newAbs,'ensembles/ens-a/members/mbr-a/unavailabilities/una-new':newAbs,'ensembles/ens-b/members/mbr-b/unavailabilities/una-new':newAbs};
  await assertSucceeds(update(ref(db('alice')),writes));await assertFails(update(ref(db('alice')),writes));

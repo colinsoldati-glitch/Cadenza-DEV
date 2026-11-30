@@ -1,4 +1,4 @@
-const CACHE_NAME = "cadenza-cache-v23.0.0-rc5-DEV";
+const CACHE_NAME = "cadenza-cache-v23.0.0-rc6-DEV";
 const APP_SHELL = [
   "./",
   "./index.html",
@@ -34,6 +34,10 @@ const APP_SHELL = [
   "./js/firebase-environment.js",
   "./js/accounts.js",
   "./js/account-model.js",
+  "./js/planning-model.js",
+  "./js/offline-entry.js",
+  "./js/offline-page.js",
+  "./offline.html",
   "./js/app.js"
 ];
 
@@ -72,7 +76,7 @@ self.addEventListener("fetch", (event) => {
       const target = new URL("app/", root); target.search = url.search; target.hash = url.hash;
       event.respondWith(Promise.resolve(Response.redirect(target.href, 302))); return;
     }
-    event.respondWith(fetch(event.request).catch(async () => (await caches.match(fallback)) || Response.error()));
+    event.respondWith(fetch(event.request).catch(async () => app ? Response.redirect(new URL("offline.html",root).href,302) : (await caches.match(url.pathname.endsWith("offline.html") ? "./offline.html" : fallback)) || Response.error()));
     return;
   }
   event.respondWith(fetch(event.request).then(response => {

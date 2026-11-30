@@ -25,6 +25,21 @@
             ".write": "auth != null && auth.token.email_verified == true && auth.uid == $uid && (!newData.exists() || (root.child('accounts').child($uid).child('memberships').child($ens).isString() && root.child('profileOwners').child($ens).child(root.child('accounts').child($uid).child('memberships').child($ens).val()).val() == $uid))",
             ".validate": "newData.isString() && newData.val().matches(/^#[0-9a-fA-F]{6}$/)"
           }
+        },
+        "groupPreferences": {
+          "$ens": {
+            ".write": "auth != null && auth.token.email_verified == true && auth.uid == $uid && (!newData.exists() || (root.child('accounts').child($uid).child('memberships').child($ens).isString() && root.child('profileOwners').child($ens).child(root.child('accounts').child($uid).child('memberships').child($ens).val()).val() == $uid))",
+            "favorite": {
+              ".validate": "newData.isBoolean()"
+            },
+            "icon": {
+              ".validate": "newData.isString() && newData.val().matches(/^(music|duo|orchestra|star|note)$/)"
+            },
+            "$other": {
+              ".validate": false
+            },
+            ".validate": "newData.hasChild('favorite') || newData.hasChild('icon')"
+          }
         }
       }
     },

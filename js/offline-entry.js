@@ -1,0 +1,2 @@
+// Standalone, no Firebase or network dependency. Only exposes opt-in local data.
+(()=>{try{const key='cadenza_rc6_offline',raw=JSON.parse(localStorage.getItem(key)||'null');if(!raw||!raw.uid||!Number.isFinite(raw.savedAt)||Date.now()-raw.savedAt>7*86400000||Date.now()<raw.savedAt||localStorage.getItem(`cadenza_offline_opt_${raw.uid}`)!=='1'){localStorage.removeItem(key);return;}const b=document.getElementById('startup-offline');if(b)b.classList.remove('hidden');}catch{}})();

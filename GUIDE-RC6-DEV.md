@@ -1,0 +1,46 @@
+# Cadenza v23.0.0-rc6 DEV — installation et validation
+
+Cette version reprend la rc5, sans migration destructive ni modification des identifiants historiques. Elle est destinée exclusivement à dev.cadenzaapp.ch, au projet Firebase quatuorsync et aux services Cloudflare DEV. Aucun changement n'a été fait sur les services en ligne.
+
+## 1. Installation (dans cet ordre)
+
+1. Exporter la Realtime Database quatuorsync en JSON et conserver les règles rc5 et le déploiement précédent de chaque service.
+2. Dans Cloudflare Pages > cadenza-calendar-dev > Deployments, créer un déploiement Production **du projet DEV** avec Cadenza-calendar-v23-rc6-DEV.zip. Conserver le binding CALENDAR_TOKENS et les trois variables FIREBASE_* actuelles, ainsi que les anciens jetons KV. Ne pas supprimer ni recréer le KV. Vérifier /health.
+3. Dans quatuorsync > Realtime Database > Règles, publier Cadenza-v23.0.0-rc6-DEV-regles.json. Le seul ajout de permissions est accounts/$uid/groupPreferences/$ensembleId (favori et icône, propriétaire vérifié et rattaché). Ne pas importer ni remplacer les données.
+4. Publier le contenu de Cadenza-v23.0.0-rc6-DEV.zip à la racine du dépôt GitHub DEV. Conserver le CNAME dev.cadenzaapp.ch. Vérifier le déploiement et ouvrir https://dev.cadenzaapp.ch/app/.
+5. Vérifier la version rc6 dans Compte. En cas de cache PWA, fermer et rouvrir l'application, puis actualiser. Ne pas vider les données locales : les anciens liens calendrier et indices de profils peuvent encore y être présents.
+
+Aucun changement Infomaniak, IAM, Firebase Auth ou Worker notifications n'est nécessaire. Ne pas utiliser les règles, fichiers ou secrets DEV sur la production.
+
+## 2. Nouveautés
+
+- Accueil : prochain événement mis en valeur, délai relatif, trois sondages au maximum (bouton pour les afficher tous), semaine interactive, raccourcis vers les ensembles. Sur ordinateur les actions et la semaine/les ensembles sont disposés en deux colonnes.
+- Agenda : vues Mois, Semaine (colonnes par jour, événements avec leurs horaires), Liste. Filtres multi-ensembles, option dates proposées distinctes des événements confirmés, bouton de création d'une absence depuis une journée sélectionnée. Les propositions et absences ne sont pas ajoutées aux abonnements ICS.
+- Conflits : chevauchements de créneaux confirmés sur une même date, alerte en agenda et accueil. Deux événements contigus ne sont pas considérés en conflit. Pour les sondages journaliers ou à horaires précis, vérification des événements et absences; pour les périodes sans horaire précis, avertissement de prudence. Le vote reste libre. Une nouvelle lecture est tentée avant le vote individuel (maximum 3,5 s); si elle échoue, avertissement à partir des informations chargées. Le vote groupé utilise les données chargées.
+- Ensemble : cartes, favoris en tête, personnalisation des couleurs et icônes dans le menu « Personnaliser ». Les nouvelles préférences sont personnelles et enregistrées dans Firebase. Les autres membres ne sont pas affectés.
+- Compte : vraies sous-pages Profil, Connexion et sécurité, Notifications, Apparence, Langue, Abonnements calendrier, Aide et assistance, À propos. Les anciens formulaires sont conservés. Suppression de compte toujours protégée par mot de passe et confirmation.
+- Liens Apple Plans et Google Maps vers les lieux d'événements. Ces services interprètent le lieu renseigné; une adresse imprécise peut conduire à plusieurs résultats.
+- Styles : nouvelles cartes, icônes vectorielles, transitions discrètes, focus clavier, contrastes des nouveaux écrans en mode sombre, animations réduites selon préférence système. Pas de refonte destructive des anciens écrans. Écran de démarrage rc5 conservé, squelette ajouté lorsqu'aucune donnée n'est encore chargée.
+- Hors connexion : opt-in dans Compte > À propos de Cadenza. Copie locale en lecture seule des 250 prochains événements au maximum (dates, heures, ensembles, lieux), consultable jusqu'à 7 jours après la dernière synchronisation. Aucune sauvegarde des mots de passe, jetons, votes, motifs d'absence ou notes dans cette copie. Sur appareil partagé, ne pas activer. Une déconnexion ou une suppression de compte dans l'application efface la copie locale; l'effacement explicite est également disponible. L'expiration est contrôlée à la lecture (le stockage n'est pas automatiquement effacé lorsque l'application est fermée). Le service worker redirige vers une page de secours en cas d'échec réseau au chargement. Pas d'écriture/vote hors connexion. Ne pas considérer les informations comme actuelles en mode hors connexion.
+- Abonnements calendrier : liste privée dans Compte > Abonnements calendrier. Création et révocation des liens globaux et individuels conservées. Les nouveaux liens sont indexés par UID dans le KV privé, après vérification Firebase. Les anciens liens restent utilisables, sans changement d'URL; ouvrir la gestion depuis l'appareil qui conserve un ancien lien le rattache au compte si le profil appartient bien à ce compte. Un ancien lien dont le jeton original n'est plus disponible ne peut pas être retrouvé depuis le hash. Les liens individuels d'un profil non encore revendiqué restent compatibles, mais cessent de fonctionner lorsqu'un profil lié est supprimé ou n'appartient plus au compte. La propagation KV peut être retardée : rafraîchir après un court délai si un lien vient d'être créé ou révoqué. Les secrets sont des liens porteurs d'accès; ne jamais les partager.
+
+## 3. Vérifications à faire sur le DEV réel
+
+- Démarrage : pas de flash de connexion; reprise d'une session, connexion et déconnexion, démarrage en réseau lent.
+- Accueil : prochain événement, date/heure/lieu, semaine, sondages limités et accès direct à chacun. Aucun événement passé n'est affiché comme prochain si l'heure de fin est connue.
+- Agenda : changer mois/semaine/liste, sélectionner journée, filtrer plusieurs ensembles, afficher/masquer propositions, créer/modifier/supprimer une absence et vérifier dans deux ensembles.
+- Conflits : créer deux événements simultanés dans deux ensembles, vérifier l'alerte; créer un sondage pendant une absence et vérifier le dialogue de confirmation; vérifier que le vote n'est pas modifié automatiquement et qu'il reste possible de confirmer.
+- Ensembles : choisir couleur, icône, favori; recharger et vérifier sur un autre appareil. Vérifier qu'un autre compte ne voit pas les préférences personnelles.
+- Compte : sous-pages et retour, prénom, langue, thème clair/sombre/auto, changement de mot de passe, changement d'e-mail, récupération de profil, notifications. Tester la suppression exclusivement avec un compte fictif.
+- Cartes : ouvrir un lieu dans Plans/Maps. Vérifier sur ordinateur et mobile, particulièrement écran étroit, noms longs, formulaires et anciens écrans d'ensemble.
+- Hors connexion : activer l'option, attendre la synchronisation, fermer l'application, couper le réseau, rouvrir. Vérifier lecture seule, date de copie, retour en ligne, effacement de la copie. Tester avec l'application installée (PWA) sur iPhone/Android; le service worker doit avoir terminé son installation.
+- Calendrier : ouvrir les abonnements existants depuis l'appareil qui les a créés. Vérifier qu'un second appareil connecté au même compte peut copier puis révoquer les liens (tenir compte de KV). Tester un autre compte : aucun lien de la première personne ne doit être accessible. Vérifier le téléchargement ICS et la continuité des abonnements individuels et globaux. Ne jamais partager un lien réel de calendrier.
+- Non-régression : notifications push, rappel, sondages, votes, archives, création et départ d'un ensemble, récupération historique, compte et langue. Vérifier les fonctions administrateur.
+
+## 4. Tests réalisés et limites
+
+30 tests Node réussis (modèle de migration, isolation DEV, démarrage, tableau de bord, planning et calendrier simulé). Syntaxe JavaScript/JSON et unicité des 470 identifiants HTML vérifiées au moment du contrôle. Un parcours Chromium avec Firebase et le calendrier simulés a été exécuté dans un document en mémoire (pas de connexion aux services réels); il a validé la navigation, l'accès direct au sondage et l'alerte, les filtres, la déclaration d'absence préremplie, les favoris, le mode sombre, la navigation Compte et l'activation/l'effacement de la copie locale. Captures en 390 px et 1440 px. Les règles Firebase rc6 n'ont pas été exécutées dans l'émulateur, les tests de permissions ont été étendus mais restent à exécuter. Le fonctionnement du service worker en situation hors réseau réelle, les notifications, les échanges Cloudflare/Firebase, les performances réelles, et le rendu Safari iOS restent à valider. L'audit de sécurité global (notamment permissions fines de vote et jetons FCM multi-appareils) n'est pas terminé. Aucun résultat de test simulé ne constitue une validation de production.
+
+## 5. Retour arrière DEV
+
+En cas de régression, republier la rc5 DEV, les règles rc5 et, si nécessaire, le déploiement calendrier rc5. Ne pas restaurer aveuglément l'export de données : les nouvelles écritures seraient perdues. Le KV rc6 ajoute un index privé sans remplacer les anciens enregistrements; les liens restent dans le format compatible rc5. Le cache du service worker est versionné. Le retour arrière DEV n'affecte pas le site officiel.

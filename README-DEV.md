@@ -30,3 +30,6 @@ Le guide `GUIDE-RC4-DEV.md` remplace les instructions d'installation des version
 
 ## RC5
 Voir GUIDE-RC5-DEV.md pour les instructions actuelles. Le déploiement du calendrier DEV est nécessaire pour le nouvel abonnement global. Les règles rc5 ajoutent uniquement les couleurs personnelles à celles de rc4.
+
+## RC6 DEV
+Consultez GUIDE-RC6-DEV.md pour les modifications et la procédure actuelle.

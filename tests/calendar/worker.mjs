@@ -106,10 +106,15 @@ export function buildGlobalCalendar(groups,lang='fr') {
   const events=groups.map(g=>{const ics=buildCalendar(g.ens,g.name,g.events,lang);const i=ics.indexOf('BEGIN:VEVENT\r\n');return i<0?'':ics.slice(i,ics.lastIndexOf('END:VCALENDAR'));}).join('');
   return base.replace('END:VCALENDAR\r\n',()=>events+'END:VCALENDAR\r\n');
 }
+// Owner index for recoverable links; raw bearer tokens stay in the private KV,
+// never in Firebase or logs. Older hashed-only records can be adopted with their link.
+async function canManage(env,uid,record){if(!record)return false;if(record.kind==='global')return record.uid===uid&&!!await dbRead(env,`accounts/${uid}`);return ID.test(record.ensembleId||'')&&ID.test(record.memberId||'')&&(!record.uid||record.uid===uid)&&await ownsMember(env,uid,record.ensembleId,record.memberId);}
+async function indexLink(env,uid,token){await env.CALENDAR_TOKENS.put(`owner:${uid}:${await hash(token)}`,token);}
+async function listLinks(env,uid){const kv=env.CALENDAR_TOKENS;const prefix=`owner:${uid}:`;let cursor,links=[],pages=0;do{const page=await kv.list({prefix,limit:100,...(cursor?{cursor}:{})});for(let i=0;i<page.keys.length;i+=8){const batch=await Promise.all(page.keys.slice(i,i+8).map(async({name})=>{const token=await kv.get(name);if(!TOKEN.test(token||''))return null;const record=await kv.get(`token:${await hash(token)}`,'json');if(!await canManage(env,uid,record))return null;return {token,kind:record.kind==='global'?'global':'individual',...(record.kind==='global'?{}:{ensembleId:record.ensembleId,memberId:record.memberId})};}));links.push(...batch.filter(Boolean));}cursor=page.list_complete?null:page.cursor;if(++pages>=5&&cursor)throw Error('too_many_links');}while(cursor);return links;}
 export default {
  async fetch(request,env) {
   const url=new URL(request.url),origin=request.headers.get('Origin'),method=request.method;
-  const api=['/api/subscribe','/api/revoke','/api/subscribe-global'].includes(url.pathname);
+  const api=['/api/subscribe','/api/revoke','/api/subscribe-global','/api/list','/api/adopt'].includes(url.pathname);
   try {
     if(url.pathname==='/'||url.pathname==='/health') return response('Cadenza Calendar — OK\n',200,{'Content-Type':'text/plain; charset=utf-8'});
     if(api) {
@@ -125,15 +130,17 @@ export default {
       let data;try{data=JSON.parse(await new Blob(parts).text());}catch{return json({error:'invalid'},400,origin);}
       if(!data||typeof data!=='object')return json({error:'invalid'},400,origin);
       const uid=await authenticatedUid(request,env);if(!uid)return json({error:'auth_required'},401,origin);
+      if(url.pathname==='/api/list')return json({links:await listLinks(env,uid)},200,origin);
+      if(url.pathname==='/api/adopt'){if(typeof data.token!=='string'||!TOKEN.test(data.token))return json({error:'invalid'},400,origin);const rec=await env.CALENDAR_TOKENS.get(`token:${await hash(data.token)}`,'json');if(!await canManage(env,uid,rec))return json({ok:false},200,origin);const index=`owner:${uid}:${await hash(data.token)}`;if(await env.CALENDAR_TOKENS.get(index)!==data.token)await indexLink(env,uid,data.token);return json({ok:true,link:{token:data.token,kind:rec.kind==='global'?'global':'individual',...(rec.kind==='global'?{}:{ensembleId:rec.ensembleId,memberId:rec.memberId})}},200,origin);}
       if(url.pathname==='/api/revoke') {
         if(typeof data.token!=='string'||!TOKEN.test(data.token))return json({error:'invalid'},400,origin);
         const key=`token:${await hash(data.token)}`;
         const record=await env.CALENDAR_TOKENS.get(key,'json');
         if(!record)return json({ok:true},200,origin);
-        if(record.kind==='global'){if(record.uid!==uid)return json({error:'forbidden'},403,origin);await env.CALENDAR_TOKENS.delete(key);return json({ok:true},200,origin);}
+        if(record.kind==='global'){if(record.uid!==uid)return json({error:'forbidden'},403,origin);await env.CALENDAR_TOKENS.delete(key);await env.CALENDAR_TOKENS.delete(`owner:${uid}:${await hash(data.token)}`);return json({ok:true},200,origin);}
         if(!ID.test(record.ensembleId||'')||!ID.test(record.memberId||'')||(record.uid&&record.uid!==uid))return json({error:'forbidden'},403,origin);
         if(!await ownsMember(env,uid,record.ensembleId,record.memberId))return json({error:'forbidden'},403,origin);
-        await env.CALENDAR_TOKENS.delete(key);
+        await env.CALENDAR_TOKENS.delete(key);await env.CALENDAR_TOKENS.delete(`owner:${uid}:${await hash(data.token)}`);
         return json({ok:true},200,origin);
       }
       if(url.pathname==='/api/subscribe-global'){
@@ -141,7 +148,8 @@ export default {
         const token=hex(crypto.getRandomValues(new Uint8Array(32))),lang=Object.hasOwn(labels,data.language)?data.language:'fr';
         if(env.CREATE_LIMITER && !(await env.CREATE_LIMITER.limit({key:request.headers.get('CF-Connecting-IP')||'unknown'})).success)return json({error:'rate_limited'},429,origin);
         await env.CALENDAR_TOKENS.put(`token:${await hash(token)}`,JSON.stringify({kind:'global',uid,lang}),{metadata:{kind:'global',createdAt:Date.now()}});
-        return json({token,url:`${PUBLIC_URL}/${token}.ics`},201,origin);
+        await indexLink(env,uid,token);
+      return json({token,url:`${PUBLIC_URL}/${token}.ics`},201,origin);
       }
       const {ensembleId,memberId}=data;
       if(typeof ensembleId!=='string'||typeof memberId!=='string'||!ID.test(ensembleId)||!ID.test(memberId))return json({error:'invalid'},400,origin);
@@ -152,6 +160,7 @@ export default {
       const token=hex(crypto.getRandomValues(new Uint8Array(32)));
       const lang=Object.hasOwn(labels,data.language)?data.language:'fr';
       await env.CALENDAR_TOKENS.put(`token:${await hash(token)}`,JSON.stringify({ensembleId,memberId,lang,uid}),{metadata:{ensembleId,memberId,createdAt:Date.now()}});
+      await indexLink(env,uid,token);
       return json({token,url:`${PUBLIC_URL}/${token}.ics`},201,origin);
     }
     const m=url.pathname.match(/^\/([a-f0-9]{64})\.ics$/);
@@ -172,7 +181,8 @@ export default {
       return response(method==='HEAD'?null:ics,200,{'Content-Type':'text/calendar; charset=utf-8','Content-Disposition':'inline; filename="cadenza-global.ics"'});
     }
     if(!record||!ID.test(record.ensembleId||'')||!ID.test(record.memberId||''))return response('Not found',404);
-    if(record.uid ? !ID.test(record.uid)||!await ownsMember(env,record.uid,record.ensembleId,record.memberId) : !await memberExists(env,record.ensembleId,record.memberId))return response('Not found',404);
+    const owner=record.uid||await dbRead(env,`profileOwners/${record.ensembleId}/${record.memberId}`);
+    if(owner ? owner==='__deleted__'||!ID.test(owner)||!await ownsMember(env,owner,record.ensembleId,record.memberId) : !await memberExists(env,record.ensembleId,record.memberId))return response('Not found',404);
     const base=`ensembles/${record.ensembleId}`;
     const [name,events]=await Promise.all([dbRead(env,`${base}/name`),dbRead(env,`${base}/rehearsals`)]);
     if(typeof name!=='string')return response('Not found',404);
