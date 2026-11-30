@@ -1,0 +1,37 @@
+# Cadenza v23.0.0-rc5 DEV
+
+Cette livraison est réservée à dev.cadenzaapp.ch / quatuorsync. Ne rien installer dans cadenza-dad79 ou les services officiels. La rc5 repart de la rc4, sans migration destructrice ni réinitialisation. Les comptes, profils, votes, archives, événements et absences existants restent dans Firebase. Les couleurs personnelles sont ajoutées sous accounts/<uid>/colors/<ensembleId>. Le thème est propre au navigateur/appareil.
+
+## Installation
+1. Exporter la Realtime Database de quatuorsync au format JSON et conserver les règles rc4, le ZIP rc4 et le déploiement précédent du calendrier. Ne pas partager de jetons, clés ou données sensibles.
+2. Dans Cloudflare Pages, sélectionner **cadenza-calendar-dev** (et non cadenza-calendar). Créer un déploiement Production du projet DEV, avec le ZIP Cadenza-calendar-v23-rc5-DEV.zip. Garder le même domaine pages.dev, le binding CALENDAR_TOKENS vers CADENZA_CALENDAR_DEV et les trois variables FIREBASE_CLIENT_EMAIL, FIREBASE_PRIVATE_KEY et FIREBASE_WEB_API_KEY. Ne pas recréer ni vider le KV. /health doit afficher Cadenza Calendar — OK. Tester un ancien lien individuel.
+3. Dans Firebase **quatuorsync** → Realtime Database → Règles, publier database.rules.json (ou le fichier de règles rc5 séparé). Seule la branche colors a été ajoutée aux règles rc4, afin que seul le propriétaire du compte puisse écrire des couleurs valides de ses ensembles liés. Aucune modification de données n'est nécessaire. Les règles sont à tester en conditions réelles.
+4. Remplacer les fichiers du dépôt GitHub DEV avec le contenu du ZIP application. Vérifier CNAME, .nojekyll et la version v23.0.0-rc5-DEV affichée dans Compte → Application. Attendre le déploiement GitHub Pages. Si l'ancienne interface reste en cache, actualiser ; si nécessaire désinscrire le service worker DEV et vider uniquement Cache Storage. Ne pas effacer Local Storage ni les données de site, car des liens calendriers et des indices de récupération de profils y sont stockés.
+5. Aucun changement au Worker notifications, à Google IAM, à Infomaniak, ni au site officiel.
+
+## Organisation
+Accueil : salutation, prochain rendez-vous, chaque sondage attendu cliquable, raccourcis groupes.
+Agenda : mois, dates sélectionnables, jours marqués par groupe et périodes d'absence, filtre d'ensemble, liste chronologique. Segment Indisponibilités : création, modification conservant l'identifiant, suppression synchronisée et historique. Le calendrier mensuel affiche les événements confirmés, pas les sondages. La ligne d'absence marque une indisponibilité personnelle.
+Ensembles : cartes avec instrument, nombre de membres, prochain événement et votes en attente, couleur personnelle persistante dans Firebase. Un même groupe garde sa couleur par défaut même si d'autres groupes sont ajoutés. L'en-tête permet de passer d'un ensemble à l'autre. À l'intérieur : Agenda / Sondages / Membres ; les réglages et absences des membres restent dans les écrans existants.
+Compte : sections repliables Profil personnel, Mes ensembles, Notifications, Application, Suppression du compte. Le thème Automatique / Clair / Sombre suit la préférence locale (pas synchronisée entre appareils).
+Démarrage : le formulaire est masqué tant que Firebase ne connaît pas l'état d'authentification. Le chargement utilise la session existante, évite un renouvellement de jeton systématique et ne bloque pas l'accueil sur le démarrage de FCM. Le premier instantané validé est réutilisé pour afficher les vues, et les écouteurs du hub sont conservés lorsqu'on change d'onglet global. Erreur de connexion : bouton Réessayer. Aucun délai artificiel.
+
+## Abonnement global
+Dans Agenda → Abonnement ICS, créer un lien, le copier ou ouvrir Apple Calendrier via webcal. Dans Google Agenda sur ordinateur, ajouter un calendrier par URL. Le flux contient les événements confirmés de tous les groupes actuellement rattachés, passés et futurs ; il n'inclut ni sondages ni indisponibilités. Les nouveaux ensembles sont inclus, les ensembles quittés sont retirés, les identifiants des événements restent compatibles avec le flux individuel. L'affichage des couleurs dépend du logiciel de calendrier ; le nom du groupe figure dans le titre. Ne pas cumuler le global avec les abonnements individuels si cela provoque des doublons. Les clients ICS actualisent à leur rythme.
+Le lien est une capacité secrète : ne pas le partager. Comme les liens individuels RC4, le jeton est conservé localement, ici par UID. Un autre appareil peut créer un autre lien ; il ne retrouve pas automatiquement celui créé ailleurs. Révoquer un lien depuis le navigateur qui l'a créé avant d'effacer ses données. La suppression du compte rend ses liens globaux inaccessibles lorsque l'enregistrement accounts disparaît. Les entrées KV orphelines et la révocation centralisée multi-appareils restent des sujets d'audit. La propagation KV peut être différée. Pour créer un lien global, il faut avoir rejoint un premier ensemble.
+
+## Tests manuels
+- Recharger l'app connecté : aucun flash du formulaire ; tester déconnexion réelle, réseau lent, échec réseau et vérification e-mail.
+- Navigation : quatre onglets, retour entre groupes, accès direct au sondage, invitation, création/jonction, archives, réglages et membres.
+- Agenda : naviguer entre mois (dont février), toucher une date, filtrer, afficher les événements passés, vérifier la couleur et les dates.
+- Créer/modifier/supprimer une absence ; vérifier tous les ensembles et le deuxième appareil.
+- Choisir une couleur ; vérifier persistance après reconnexion sur un autre appareil, autre compte non affecté.
+- Mode sombre/clair/automatique sur mobile et ordinateur, formulaires, modales, sondages, administration, FR/DE/EN.
+- Tester un abonnement individuel existant puis un global ; ajouter/modifier/supprimer un événement, rejoindre/quitter un groupe fictif, révoquer le lien global et vérifier l'individuel. Ne pas publier les URL secrètes.
+- Notifications : refaire les principaux tests rc3. Compte : e-mail, mot de passe, nom, réinitialisation ; suppression uniquement d'un compte fictif jetable.
+
+## Contrôles et limites
+16 tests locaux JS réussis (migration, projections, isolation et démarrage simulé). 5 tests calendrier avec OAuth/Firebase/KV simulés réussis (fichier ICS complet, vérification projet, contrôle des appartenances, compatibilité individuelle, révocation, suppression du compte). Syntaxe JS/JSON et unicité des IDs HTML vérifiées. Les tests d'émulateur Firebase de permissions supplémentaires ont été ajoutés mais pas exécutés. Chromium n'a pas terminé son lancement dans l'environnement ; le rendu et les interactions réelles, la rapidité et le contraste restent à valider. Le code de notifications est conservé ; la réception réelle reste à retester après modification du démarrage. Cette version n'est pas une release officielle. L'audit complet de sécurité, la gestion des jetons FCM multi-appareils et les cas de suppression/récupération de compte restent à finaliser.
+
+## Retour arrière DEV
+Restaurer le ZIP rc4 et, si nécessaire, les règles rc4 et le déploiement calendrier précédent. Les couleurs déjà enregistrées restent dans la base mais rc4 ne les utilise pas. Le déploiement calendrier rc5 reste compatible avec les abonnements individuels ; revenir à l'ancien worker désactive les flux globaux, mais ne supprime pas leurs entrées KV. Ne pas restaurer aveuglément l'export JSON si des données ont changé après la sauvegarde.

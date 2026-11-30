@@ -25,6 +25,11 @@ test('auth, historical profile recovery, global absences and permission boundari
  await assertFails(set(ref(db('bob'),'profileOwners/ens-a/mbr-a'),'bob'));
  await assertFails(set(ref(db('alice'),'profileOwners/ens-a/mbr-a'),null));
  await assertSucceeds(update(ref(db('alice')),claim('alice','ens-b','mbr-b',2,{'una-old':legacyAbs})));
+ await assertSucceeds(set(ref(db('alice'),'accounts/alice/colors/ens-a'),'#123abc'));
+ await assertFails(set(ref(db('bob'),'accounts/alice/colors/ens-a'),'#123abc'));
+ await assertFails(set(ref(db('alice'),'accounts/alice/colors/ens-a'),'not a color'));
+ await assertFails(set(ref(db('alice'),'accounts/alice/colors/ens-unknown'),'#123abc'));
+ await assertFails(get(ref(db('bob'),'accounts/alice/colors')));
  const newAbs={id:'una-new',startDate:'2027-02-01',endDate:'2027-02-05',reason:'Tournee'};
  const writes={'accounts/alice/revision':3,'accounts/alice/absences/una-new':newAbs,'ensembles/ens-a/members/mbr-a/unavailabilities/una-new':newAbs,'ensembles/ens-b/members/mbr-b/unavailabilities/una-new':newAbs};
  await assertSucceeds(update(ref(db('alice')),writes));await assertFails(update(ref(db('alice')),writes));

@@ -111,7 +111,9 @@ export function registerEnsembleHooks(h) {
 }
 
 // Service Worker & Notifications Push
-export async function initServiceWorkerAndPush() {
+let pushInitPromise;
+export function initServiceWorkerAndPush(){return pushInitPromise ||= initializePush().finally(()=>{if(!state.messagingInstance)pushInitPromise=null;});}
+async function initializePush() {
   if (!("serviceWorker" in navigator)) return;
   try {
     state.swRegistration = await navigator.serviceWorker.register(new URL("../sw.js", import.meta.url), { scope: new URL("../", import.meta.url).href });
@@ -140,6 +142,7 @@ export async function triggerLocalSystemNotification(title, body, url=window.loc
 }
 
 export async function fetchFcmTokenSafe() {
+  if (!state.messagingInstance || !state.swRegistration) await initServiceWorkerAndPush();
   if (!state.messagingInstance || !state.swRegistration) return null;
   try { await navigator.serviceWorker.ready; return await getToken(state.messagingInstance, { vapidKey: FIREBASE_VAPID_KEY, serviceWorkerRegistration: state.swRegistration }); }
   catch (_) { return null; }
@@ -307,7 +310,7 @@ export function enterEnsemble(ensembleId, pollId=null) {
   hideAccountOverview();
   if(!state.session.ensembles[ensembleId])return showHome();
   state.session.activeEnsembleId=ensembleId;saveSession();
-  setHubNav(null);refreshGroupPicker(ensembleId);$("btn-invite-top").classList.remove("hidden");
+  setHubNav("groups");refreshGroupPicker(ensembleId);$("btn-invite-top").classList.remove("hidden");
   state.verifiedPopupEnsembleId=null; state.currentEnsembleData=null; hooks.maybeDisplayLatestAnnouncement();
   ["view-install-tuto", "view-onboarding"].forEach((id) => $(id).classList.add("hidden"));
   ["app-header", "app-nav"].forEach((id) => $(id).classList.remove("hidden"));

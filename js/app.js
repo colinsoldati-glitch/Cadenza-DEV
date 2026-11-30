@@ -72,11 +72,13 @@ initEnsembleListeners();
   initAdminListeners();
   registerAccountHooks({enter:enterEnsemble,onboarding:showOnboarding,tab:switchTab,push:togglePushForGroup,test:testPushForGroup,tutorial:showInstallTutorial});
   initAccountUI();
-  await initServiceWorkerAndPush();
+  // Messaging must not delay the first authenticated screen.
+  initServiceWorkerAndPush().catch(err=>console.warn("Push initialization",err));
   const isStandalone = window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone === true;
   if (isStandalone) localStorage.setItem(KEYS.tuto, "1");
   // Home is the default even on the first authenticated visit. The install guide remains in Account.
   if (!localStorage.getItem(KEYS.invite)) showHome();
   else await proceedAfterTutorial();
+  clearTimeout(window.cadenzaStartupTimer);$("startup-screen").classList.add("hidden");
   maybeDisplayLatestAnnouncement();
-})();
+})().catch(err=>{console.error("Startup",err);$("startup-message").textContent=C18.t("Connexion indisponible. Réessayez.");$("startup-retry").classList.remove("hidden");});

@@ -19,7 +19,13 @@
             ".validate": "newData.hasChildren(['id','startDate','endDate']) && newData.child('id').val() == $id && newData.child('startDate').isString() && newData.child('endDate').isString() && newData.child('startDate').val().matches(/^\\d{4}-\\d{2}-\\d{2}$/) && newData.child('endDate').val().matches(/^\\d{4}-\\d{2}-\\d{2}$/) && newData.child('startDate').val() <= newData.child('endDate').val()"
           }
         },
-        ".write": "auth != null && auth.token.email_verified == true && auth.uid == $uid && !newData.exists()"
+        ".write": "auth != null && auth.token.email_verified == true && auth.uid == $uid && !newData.exists()",
+        "colors": {
+          "$ens": {
+            ".write": "auth != null && auth.token.email_verified == true && auth.uid == $uid && (!newData.exists() || (root.child('accounts').child($uid).child('memberships').child($ens).isString() && root.child('profileOwners').child($ens).child(root.child('accounts').child($uid).child('memberships').child($ens).val()).val() == $uid))",
+            ".validate": "newData.isString() && newData.val().matches(/^#[0-9a-fA-F]{6}$/)"
+          }
+        }
       }
     },
     "profileOwners": {

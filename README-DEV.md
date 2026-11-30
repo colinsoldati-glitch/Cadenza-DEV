@@ -27,3 +27,6 @@ Le bouton de test utilise FCM. Le Worker DEV doit être configuré (voir son gui
 
 ## RC4 — interface personnelle
 Le guide `GUIDE-RC4-DEV.md` remplace les instructions d'installation des versions précédentes pour cette RC. Publier les nouvelles règles uniquement dans quatuorsync; ne modifier aucun service Cloudflare. La suppression définitive est à tester uniquement avec un compte jetable. Voir les limites dans le guide.
+
+## RC5
+Voir GUIDE-RC5-DEV.md pour les instructions actuelles. Le déploiement du calendrier DEV est nécessaire pour le nouvel abonnement global. Les règles rc5 ajoutent uniquement les couleurs personnelles à celles de rc4.
