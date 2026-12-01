@@ -1,3 +1,4 @@
+import { syncFormationField, readFormationField } from "./ui.js";
 import { claimProfile, currentUid, updateGlobalAbsences, unlinkEnsemble, showAccountOverview, showHome, hideAccountOverview, refreshGroupPicker, setHubNav } from "./accounts.js";
 import { locale, language, localizeFormation, localizePeriod } from "./i18n.js";
 import * as C18 from "./i18n.js";
@@ -473,6 +474,7 @@ export function renderEnsembleInfo() {
 }
 
 export function initEnsembleListeners() {
+  for(const id of ["create-formation","edit-ensemble-formation"]){$(id).addEventListener("change",()=>syncFormationField(id));syncFormationField(id);}
   $('ensemble-member-search').addEventListener('input', filterEnsembleMembers);
   document.querySelector('.ensemble-tabs').addEventListener('click', e => {
     const tab = e.target.closest('[data-ensemble-section]');
@@ -536,7 +538,8 @@ export function initEnsembleListeners() {
     e.preventDefault(); haptic();
     const btn = $("btn-submit-create"); btn.disabled = true;
     try {
-      const ensembleName = $("create-ensemble-name").value.trim(), formation = $("create-formation").value;
+      const ensembleName = $("create-ensemble-name").value.trim(), formation = readFormationField("create-formation");
+      if(!formation)return;
       const memberName = $("create-member-name").value.trim(), instrument = $("create-member-instrument").value.trim();
       const ensembleId = genId("ens"), memberId = genId("mbr");
       const fcmToken = "Notification" in window && Notification.permission === "granted" ? await fetchFcmTokenSafe() : null;
@@ -666,8 +669,8 @@ export function initEnsembleListeners() {
 
   $("form-edit-ensemble").addEventListener("submit", async (e) => {
     e.preventDefault(); haptic();
-    const name = $("edit-ensemble-name").value.trim(), formation = $("edit-ensemble-formation").value;
-    if (!name || !state.session.activeEnsembleId) return;
+    const name = $("edit-ensemble-name").value.trim(), formation = readFormationField("edit-ensemble-formation");
+    if (!name || !formation || !state.session.activeEnsembleId) return;
     try {
       await update(ref(db, `ensembles/${state.session.activeEnsembleId}`), { name, formation });
       state.session.ensembles[state.session.activeEnsembleId].ensembleName = name; saveSession();

@@ -12,6 +12,20 @@ let hooks = {
   dismissWhatsNewModal: () => {}
 };
 
+// Keep stored formation strings unchanged; the sentinel only exists in the form.
+export function syncFormationField(id) {
+  const select=$(id), custom=$(`${id}-custom`), field=$(`${id}-custom-field`);
+  const active=select.value==='__custom__';field.classList.toggle('hidden',!active);custom.disabled=!active;custom.required=active;
+}
+export function setFormationField(id,value) {
+  const select=$(id), custom=$(`${id}-custom`);const stored=String(value||'Quatuor');
+  const known=[...select.options].some(o=>o.value===stored&&o.value!=='__custom__');select.value=known?stored:'__custom__';custom.value=known?'':stored;syncFormationField(id);
+}
+export function readFormationField(id) {
+  const select=$(id), custom=$(`${id}-custom`);const value=(select.value==='__custom__'?custom.value:select.value).trim();
+  if(!value||value.length>80){if(select.value==='__custom__'){custom.setCustomValidity(C18.t('Indiquez un type d’ensemble (80 caractères maximum).'));custom.reportValidity();custom.setCustomValidity('');}return null;}return value;
+}
+
 export function registerUiHooks(h) {
   hooks = { ...hooks, ...h };
 }
@@ -319,7 +333,7 @@ export function openModal(id) {
   }
   if (id === "modal-edit-ensemble" && state.currentEnsembleData) {
     $("edit-ensemble-name").value = state.currentEnsembleData.name || "";
-    $("edit-ensemble-formation").value = state.currentEnsembleData.formation || "Quatuor";
+    setFormationField("edit-ensemble-formation", state.currentEnsembleData.formation);
   }
   $(id).classList.add("open");
 }

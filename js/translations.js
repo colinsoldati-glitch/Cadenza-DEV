@@ -1,5 +1,19 @@
 // Dictionnaire des textes de l’interface. Les clés sont les textes source français.
 export const translations = {
+  "Votre espace musical": ["Dein musikalischer Bereich", "Your musical space"],
+  "Bienvenue sur Cadenza": ["Willkommen bei Cadenza", "Welcome to Cadenza"],
+  "Cadenza · Votre espace musical": ["Cadenza · Dein musikalischer Bereich", "Cadenza · Your musical space"],
+  "Afficher le mot de passe": ["Passwort anzeigen", "Show password"],
+  "Masquer le mot de passe": ["Passwort verbergen", "Hide password"],
+  "Vérifiez votre adresse e-mail": ["Bestätige deine E-Mail", "Verify your email"],
+  "Synchroniser": ["Synchronisieren", "Sync"],
+  "Ensembles affichés": ["Angezeigte Ensembles", "Displayed ensembles"],
+  "Retrouvez vos prochains rendez-vous et les réponses attendues.": ["Hier findest du deine nächsten Termine und offenen Antworten.", "Find your next events and pending votes."],
+  "Autre formation…": ["Andere Besetzung…", "Other ensemble type…"],
+  "Type d’ensemble personnalisé": ["Eigene Besetzung", "Custom ensemble type"],
+  "Ex : Orchestre symphonique": ["Z. B. Sinfonieorchester", "E.g. Symphony orchestra"],
+  "Indiquez un type d’ensemble (80 caractères maximum).": ["Gib eine Besetzung an (maximal 80 Zeichen).", "Enter an ensemble type (up to 80 characters)."],
+
   "La copie locale est consultable pendant 7 jours au maximum après synchronisation. N’activez pas cette option sur un appareil partagé.": ["Die lokale Kopie ist bis zu 7 Tage nach der Synchronisierung abrufbar. Nicht auf gemeinsam genutzten Geräten aktivieren.","The local copy can be viewed for up to 7 days after syncing. Do not enable on shared devices."],
   "Impossible de vérifier les conflits en temps réel.": ["Terminkonflikte konnten nicht in Echtzeit geprüft werden.","Could not check conflicts in real time."],
   "Votre semaine en musique.": ["Deine Woche in Musik.", "Your week in music."],

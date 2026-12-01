@@ -33,3 +33,6 @@ Voir GUIDE-RC5-DEV.md pour les instructions actuelles. Le déploiement du calend
 
 ## RC6 DEV
 Consultez GUIDE-RC6-DEV.md pour les modifications et la procédure actuelle.
+
+## RC7 DEV
+Consultez GUIDE-RC7-DEV.md. Seul GitHub DEV doit être actualisé depuis la rc6 ; règles Firebase et services Cloudflare inchangés.
