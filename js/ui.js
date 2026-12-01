@@ -309,6 +309,10 @@ export function openConfirmationModal({ title, context, message, confirmLabel = 
   $("modal-confirm-delete").classList.add("open");
 }
 
+const modalMemory=new Map();
+const modalSnapshot=m=>JSON.stringify([...m.querySelectorAll("input,textarea,select")].map(e=>[e.id,e.name,e.value,e.checked,e.disabled]));
+function activeModal(){const remembered=[...modalMemory.keys()].reverse().map(id=>$(id)).find(m=>m?.classList.contains("open"));return remembered||[...document.querySelectorAll(".modal-backdrop.open")].at(-1);}
+function requestModalClose(id){const m=$(id),saved=modalMemory.get(id);if(m.querySelector("form")&&saved&&saved.snapshot!==modalSnapshot(m)&&!confirm(C18.t("Abandonner les modifications non enregistrées ?")))return;closeModal(id);}
 export function openModal(id) {
   haptic();
   const today = new Date().toISOString().split("T")[0];
@@ -335,7 +339,7 @@ export function openModal(id) {
     $("edit-ensemble-name").value = state.currentEnsembleData.name || "";
     setFormationField("edit-ensemble-formation", state.currentEnsembleData.formation);
   }
-  $(id).classList.add("open");
+  const m=$(id);modalMemory.delete(id);modalMemory.set(id,{focus:document.activeElement,snapshot:modalSnapshot(m)});m.classList.add("open");m.setAttribute("role","dialog");m.setAttribute("aria-modal","true");requestAnimationFrame(()=>{if(m.classList.contains("open")&&!m.contains(document.activeElement))m.querySelector(".modal-header button, input:not([type=hidden]), button")?.focus({preventScroll:true});});
 }
 
 // Return in a single-line text field must not publish an unfinished event.
@@ -343,10 +347,11 @@ document.addEventListener('keydown', e=>{if(e.key==='Enter'&&!e.isComposing&&e.t
 export function closeModal(id) {
   if (id === "modal-confirm-delete") state.pendingDeleteCallback = null;
   if (id === "modal-poll") state.refiningPollId = state.refiningFixedDate = null;
-  $(id).classList.remove("open");
+  $(id).classList.remove("open");const saved=modalMemory.get(id);modalMemory.delete(id);if(saved?.focus?.isConnected)saved.focus.focus({preventScroll:true});
 }
 
 export function initModalGlobalListeners() {
+ document.addEventListener("keydown",e=>{const m=activeModal();if(!m)return;if(e.key==="Escape"){e.preventDefault();requestModalClose(m.id);}if(e.key==="Tab"){const items=[...m.querySelectorAll("button,a[href],input,select,textarea,[tabindex]")].filter(x=>!x.disabled&&x.tabIndex>=0&&x.getClientRects().length);if(!items.length)return;const first=items[0],last=items.at(-1);if(e.shiftKey&&(document.activeElement===first||!m.contains(document.activeElement))){e.preventDefault();last.focus();}else if(!e.shiftKey&&(document.activeElement===last||!m.contains(document.activeElement))){e.preventDefault();first.focus();}}});
   $("btn-execute-delete").addEventListener("click", async () => {
     if (!state.pendingDeleteCallback) return;
     haptic();
@@ -357,9 +362,9 @@ export function initModalGlobalListeners() {
 
   document.addEventListener("click", (e) => {
     const closeBtn = e.target.closest("[data-close]");
-    if (closeBtn) return closeModal(closeBtn.dataset.close);
+    if (closeBtn) return requestModalClose(closeBtn.dataset.close);
     if (e.target.classList?.contains("modal-backdrop")) {
-      e.target.id === "modal-whats-new" ? hooks.dismissWhatsNewModal() : closeModal(e.target.id);
+      e.target.id === "modal-whats-new" ? hooks.dismissWhatsNewModal() : requestModalClose(e.target.id);
     }
   });
 

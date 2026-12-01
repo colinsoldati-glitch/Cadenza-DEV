@@ -14,6 +14,7 @@ import {
 } from "./polls.js";
 import {
   registerAgendaHooks, renderAgenda, initAgendaListeners
+  ,openExactEvent
 } from "./agenda.js";
 import {
   registerEnsembleHooks, initServiceWorkerAndPush, showInstallTutorial,
@@ -45,6 +46,7 @@ registerEnsembleHooks({
   archiveFailedPollsIfNeeded,
   renderPolls,
   openExactPoll,
+  openExactEvent,
   renderAgenda,
   openAdminPinPrompt,
   maybeDisplayLatestAnnouncement

@@ -304,10 +304,10 @@ export function showOnboarding() {
   state.verifiedPopupEnsembleId=null; state.currentEnsembleData=null;
   state.unsubscribeEnsemble?.(); state.unsubscribeEnsemble=null; hooks.maybeDisplayLatestAnnouncement();
   ["view-install-tuto", "app-header", "app-nav", "hub-nav", "view-agenda", "view-avail", "view-ensemble"].forEach((id) => $(id).classList.add("hidden"));
-  $("view-onboarding").classList.remove("hidden");
+  $("view-onboarding").classList.remove("hidden");$("view-onboarding").dataset.choice=$("join-code").value.trim()?"join":"";
 }
 
-export function enterEnsemble(ensembleId, pollId=null) {
+export function enterEnsemble(ensembleId, pollId=null, eventId=null) {
   hideAccountOverview();
   if(!state.session.ensembles[ensembleId])return showHome();
   state.session.activeEnsembleId=ensembleId;saveSession();
@@ -350,6 +350,7 @@ export function enterEnsemble(ensembleId, pollId=null) {
     }
     hooks.archiveFailedPollsIfNeeded();
     renderAll();
+    if(eventId){const target=eventId;eventId=null;hooks.openExactEvent?.(target);}
     if(pollId){const target=pollId;pollId=null;hooks.openExactPoll?.(target);}
     state.verifiedPopupEnsembleId=state.currentEnsembleData?.members?.[myId]?ensembleId:null;
     hooks.maybeDisplayLatestAnnouncement();
@@ -388,7 +389,7 @@ export async function publishEnsembleNotification(localized, options = {}) {
 export function renderAll() {
   if (!state.currentEnsembleData) return;
   refreshGroupPicker(state.session.activeEnsembleId);
-  $("header-ensemble-name").textContent = `${state.currentEnsembleData.name} • ${localizeFormation(state.currentEnsembleData.formation || "")}`;
+  $("header-ensemble-name").textContent = localizeFormation(state.currentEnsembleData.formation || "");
   updatePushUI();
   hooks.renderAgenda();
   hooks.renderPolls();
@@ -500,6 +501,7 @@ export function initEnsembleListeners() {
       const tab = btn.dataset.tab;
       switchTab(tab);
       if (tab === "ensemble") {
+        setEnsembleSection("members");
         state.ensembleTapCount++;
         clearTimeout(state.ensembleTapTimer);
         if (state.ensembleTapCount >= 4) { state.ensembleTapCount = 0; return hooks.openAdminPinPrompt(); }
@@ -698,7 +700,7 @@ export function initEnsembleListeners() {
 
   $("btn-open-edit-ensemble").addEventListener("click", () => openModal("modal-edit-ensemble"));
   $("btn-open-transfer").addEventListener("click", showAccountOverview);
-  $("btn-invite-top").addEventListener("click", () => openModal("modal-invite"));
+  $("btn-invite-top").addEventListener("click", () => {switchTab("ensemble");setEnsembleSection("settings");window.scrollTo(0,0);});
   $("btn-notif-top").addEventListener("click", togglePushForEnsemble);
   $("btn-toggle-push").addEventListener("click", togglePushForEnsemble);
   $("btn-test-push").addEventListener("click", async () => {

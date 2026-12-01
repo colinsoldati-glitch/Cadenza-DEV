@@ -1,4 +1,4 @@
-const CACHE_NAME = "cadenza-cache-v23.0.0-rc7-DEV";
+const CACHE_NAME = "cadenza-cache-v23.0.0-rc8-DEV";
 const APP_SHELL = [
   "./",
   "./index.html",
