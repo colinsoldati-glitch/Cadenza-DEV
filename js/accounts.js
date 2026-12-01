@@ -66,7 +66,7 @@ let enterHook=()=>{}, onboardingHook=()=>{}, tabHook=()=>{}, pushHook=()=>{}, te
 export function registerAccountHooks(h){enterHook=h.enter;onboardingHook=h.onboarding;tabHook=h.tab;pushHook=h.push;testHook=h.test;tutorialHook=h.tutorial;}
 let assignedColors=new Map();
 const colors=['#315b92','#8c487e','#237a71','#a45b28','#6353a1','#54722e','#a04649'];
-const colorFor=id=>assignedColors.get(id)||colors[0];
+export const colorFor=id=>assignedColors.get(id)||colors[0];
 function assignColors(data,account){assignedColors=new Map(data.map(({id})=>[id,/^#[0-9a-fA-F]{6}$/.test(account?.colors?.[id]||'')?account.colors[id]:colors[Array.from(id).reduce((h,c)=>(Math.imul(h,31)+c.charCodeAt(0))>>>0,0)%colors.length]]));}
 const txt=(fr,en,de)=>esc(tr(fr,en,de));
 const todayISO=()=>{const n=new Date();return `${n.getFullYear()}-${String(n.getMonth()+1).padStart(2,'0')}-${String(n.getDate()).padStart(2,'0')}`;};

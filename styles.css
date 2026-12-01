@@ -953,3 +953,50 @@ html[data-environment="dev"] .dev-label { display:inline-block; }
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;transition-duration:.01ms!important}}
 .rc6-home-actions .hub-event:has(.rc8-vote-cta){position:relative;padding-right:76px}.rc6-home-actions .hub-event:has(.rc8-vote-cta) .hub-arrow{display:none}.rc6-home-actions .rc8-vote-cta{position:absolute;right:10px;top:50%;transform:translateY(-50%);padding:9px 10px}.rc6-home-actions .hub-event:has(.rc8-vote-cta) .hub-event-copy>strong{display:none}.rc6-home-actions .hub-event:has(.rc8-vote-cta) .hub-event-copy .rc7-event-time{font-weight:650}.rc6-home-actions .hub-event:has(.rc8-vote-cta) .hub-date{width:44px}.rc6-home-actions .hub-event:has(.rc8-vote-cta) .hub-group-label{padding-left:0;border:0}#btn-invite-top{font-size:21px;min-width:42px;min-height:42px;padding:0 8px}#ensemble-panel-settings .ensemble-hero{margin-top:0}.rc7-filter[open] .rc7-filter-panel{overscroll-behavior:contain}
 #view-onboarding[data-choice='recover'] #create-card,#view-onboarding[data-choice='recover'] #form-join{display:none!important}.rc6-home-actions .hub-event:has(.rc8-vote-cta) .hub-event-copy>strong{display:block;font-size:13px}.rc6-home-actions .hub-event:has(.rc8-vote-cta){min-height:90px}.rc8-home-week .rc6-week-strip button.absent{background:color-mix(in srgb,var(--no-solid) 8%,var(--surface))}.rc8-home-week .rc6-week-strip button.today{outline:1px solid var(--rc6-accent)}
+
+/* RC9 — quiet, content-first ensemble screens. Scoped to the three internal views. */
+#view-agenda .section-head,#view-avail .section-head,#view-ensemble .section-head{margin:8px 0 18px;gap:12px}
+#view-agenda .section-title,#view-avail .section-title,#view-ensemble .section-title{font-size:clamp(24px,6vw,31px);line-height:1.15;margin:0}
+.rc9-agenda-toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 12px}
+.rc9-list-label{font-size:13px;color:var(--muted);font-weight:550}
+.rc9-filter-control{display:inline-flex;align-items:center;position:relative;max-width:52%;color:var(--fg);margin:0}
+.rc9-filter-control svg{position:absolute;left:10px;width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;pointer-events:none}
+.rc9-filter-control select{font-size:13px;min-height:44px;width:auto;max-width:100%;padding:7px 24px 7px 35px;background-color:var(--surface);border:1px solid var(--border);border-radius:11px;color:var(--fg);margin:0}
+#view-agenda .rc9-event{background:var(--surface);border:1px solid var(--border);box-shadow:none;border-radius:16px;padding:14px;margin-bottom:12px}
+#view-agenda .rc9-event.agenda-next{border-left:3px solid var(--rc9-group,var(--accent-fg))}
+#view-agenda .agenda-next-label{font-size:11px;letter-spacing:.045em;text-transform:uppercase;color:var(--muted);margin:0 0 12px}
+#view-agenda .agenda-next-label span:last-child{text-transform:none;letter-spacing:0}
+#view-agenda .rc9-event-toggle{display:flex;align-items:center;gap:12px;width:100%;background:transparent;color:var(--fg);border:0;padding:0;text-align:left;min-height:72px;border-radius:9px;box-shadow:none}
+#view-agenda .rc9-event-toggle .smart-date{width:56px;flex:0 0 56px;min-height:74px;background:color-mix(in srgb,var(--rc9-group,var(--accent-fg)) 13%,var(--surface));color:var(--fg)}
+#view-agenda .rc9-event-toggle .smart-date span{color:var(--muted);font-size:11px}
+#view-agenda .rc9-event-toggle .smart-date strong{font-size:29px}
+#view-agenda .rc9-event-toggle .agenda-event-info{display:flex;flex-direction:column;align-items:flex-start;gap:4px;min-width:0}
+#view-agenda .rc9-event-toggle .agenda-event-type{font-size:17px;line-height:1.25;font-weight:650;color:var(--fg);background:none;padding:0}
+#view-agenda .rc9-event-toggle .agenda-time{font-size:15px;font-weight:600;color:var(--fg);line-height:1.35}
+#view-agenda .rc9-event-toggle .agenda-location{font-size:13px;font-weight:400;color:var(--muted);margin:0;gap:5px;max-width:100%;overflow-wrap:anywhere}
+#view-agenda .rc9-event-toggle .agenda-location svg{width:15px;height:17px;stroke:var(--muted)}
+.rc9-chevron{width:18px;height:18px;flex:none;fill:none;stroke:var(--muted);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.rc9-event-toggle[aria-expanded=true] .rc9-chevron{transform:rotate(180deg)}
+.rc9-event-expanded:not(.hidden){border-top:1px solid var(--border);margin-top:14px;padding-top:4px}
+.rc9-event-utilities{display:flex;flex-wrap:wrap;gap:8px;align-items:flex-start;margin:12px 0}
+.rc9-event-utilities>button,.rc9-route summary{min-height:44px;font-size:13px}
+.rc9-route{flex:0 1 auto;max-width:100%}.rc9-route summary{display:flex;align-items:center;gap:7px;cursor:pointer;list-style:none;border:1px solid var(--border);border-radius:10px;padding:8px 12px;background:var(--surface)}
+.rc9-route summary::-webkit-details-marker{display:none}.rc9-route summary svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linejoin:round}
+.rc9-route .rc6-map-links{justify-content:flex-start;margin:6px 0}.rc9-route .rc6-map-links a{min-height:44px;display:inline-flex;align-items:center}
+#view-agenda .agenda-actions{border-top:1px solid var(--border);padding-top:10px;margin-top:10px;justify-content:flex-end}
+#view-agenda .agenda-history{margin-top:20px}
+.rc9-poll-overview{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin:0 0 12px;padding:12px 14px;border:1px solid var(--border);background:var(--surface);border-radius:14px}
+.rc9-poll-progress{display:flex;flex-direction:column;gap:4px;min-width:0;flex:1 1 130px;font-size:13px}.rc9-poll-progress strong{font-size:14px;font-weight:600}.rc9-poll-progress span{color:var(--muted);font-variant-numeric:tabular-nums}.rc9-poll-overview button{min-height:44px;font-size:13px;white-space:normal}
+#view-avail .smart-day{box-shadow:none;margin-bottom:12px;border-radius:15px}#view-avail .smart-slot{padding-top:10px;margin-top:10px}#view-avail .smart-day-head .smart-date{min-height:56px}#view-avail .smart-vote{min-height:44px}#view-avail .smart-section-head{margin-top:8px}
+#view-ensemble .ensemble-tabs{display:flex;gap:10px;align-items:center;background:none;border:0;border-bottom:1px solid var(--border);border-radius:0;padding:0;margin:0 0 16px}
+#view-ensemble .ensemble-tabs button[hidden]{display:none!important}#view-ensemble .ensemble-tabs button{min-height:44px!important;flex:1;box-shadow:none;border-radius:0;border:0;border-bottom:2px solid transparent;background:transparent;font-size:13px;flex-wrap:wrap}
+#view-ensemble .ensemble-tabs button[aria-selected=true]{color:var(--fg);border-bottom-color:var(--accent-fg)}
+#view-ensemble .ensemble-member-actions summary{border:0;background:transparent;min-width:44px;padding:0 8px;font-size:23px;line-height:1;justify-content:center}#view-ensemble .ensemble-member-actions summary::after{display:none}
+.rc9-member-status{margin-top:2px;font-size:12px;color:var(--muted)}.rc9-member-status summary{cursor:pointer;min-height:32px;display:flex;align-items:center;gap:5px;list-style:none}.rc9-member-status summary::-webkit-details-marker{display:none}.rc9-member-status summary::after{content:'›';font-size:14px}.rc9-member-status[open] summary::after{transform:rotate(90deg)}
+.rc9-disclosure summary{cursor:pointer;min-height:44px;display:flex;align-items:center;justify-content:space-between;font-size:14px;font-weight:600;list-style:none}.rc9-disclosure summary::-webkit-details-marker{display:none}.rc9-disclosure summary::after{content:'›';font-size:20px;color:var(--muted)}.rc9-disclosure[open] summary::after{transform:rotate(90deg)}.rc9-disclosure[open] .manager-panel{margin-top:8px}
+@media(max-width:360px){#view-agenda .rc9-event-toggle{gap:9px}#view-agenda .rc9-event{padding:11px}#view-agenda .rc9-event-toggle .smart-date{flex-basis:48px;width:48px}.rc9-poll-overview{padding:10px}.rc9-poll-overview button{flex:1 1 auto}}
+#view-ensemble .ensemble-member{align-items:center;padding-right:48px;grid-template-columns:minmax(0,1fr);column-gap:0}
+#view-ensemble .ensemble-member-actions summary{position:absolute;top:10px;right:0;width:44px;min-height:44px}
+#view-ensemble .ensemble-member-actions[open]{grid-column:1/-1;margin-right:-48px}
+.rc9-member-extra{padding:12px 0 0 50px;color:var(--muted);font-size:12px}
+#view-avail .rc8-bulk-menu>summary{border:0;background:transparent;color:var(--muted);font-size:13px;padding-inline:0}

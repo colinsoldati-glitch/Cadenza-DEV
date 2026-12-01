@@ -249,7 +249,7 @@
     <!-- VUE 1 : AGENDA -->
     <section id="view-agenda" class="hidden">
       <div class="section-head">
-        <h2 class="section-title">Agenda de l'ensemble</h2>
+        <h2 class="section-title">Agenda</h2>
         <button type="button" id="btn-open-rehearsal" class="btn-primary btn-sm">+ Événement</button>
       </div>
       <div id="agenda-controls"></div>
@@ -279,7 +279,7 @@
     <!-- VUE 3 : ENSEMBLE -->
     <section id="view-ensemble" class="hidden">
       <div class="section-head ensemble-page-head">
-        <h2 class="section-title">Membres</h2>
+        <h2 class="section-title">Membres</h2><button type="button" id="rc9-invite" class="btn-secondary btn-sm">+ Inviter</button>
       </div>
       <div class="ensemble-tabs" role="tablist" aria-label="Sections de l’ensemble">
         <button type="button" role="tab" id="ensemble-tab-members" aria-controls="ensemble-panel-members" aria-selected="true" data-ensemble-section="members"><svg aria-hidden="true" viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M22 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8"/><circle cx="9" cy="7" r="4"/></svg><span>Musiciens</span><span class="ensemble-count" id="members-count">0</span></button>
@@ -289,14 +289,11 @@
 
       <div id="ensemble-panel-members" role="tabpanel" aria-labelledby="ensemble-tab-members">
         <div class="card ensemble-card">
-          <div class="ensemble-card-heading"><h3>Les musiciens</h3></div>
+          
           <div id="ensemble-member-search-wrap" class="ensemble-search hidden"><input type="search" id="ensemble-member-search" placeholder="Rechercher un nom ou un instrument" aria-label="Rechercher un nom ou un instrument" autocomplete="off" /></div>
           <div id="members-list"></div>
         </div>
-        <div class="card ensemble-card ensemble-management">
-          <div class="ensemble-card-heading"><h3>Gestion des membres</h3></div>
-          <div id="ensemble-manager-panel" class="manager-panel"></div>
-        </div>
+        <details class="card ensemble-card ensemble-management rc9-disclosure"><summary>Gestion des membres</summary><div id="ensemble-manager-panel" class="manager-panel"></div></details>
       </div>
 
       <div id="ensemble-panel-absences" role="tabpanel" aria-labelledby="ensemble-tab-absences" class="hidden">
@@ -337,7 +334,7 @@
           <div id="ensemble-my-profile"></div>
           <button type="button" id="btn-open-transfer" class="btn-secondary btn-full">Sauvegarder / Transférer sur un autre appareil</button>
         </div>
-        <div class="card ensemble-card">
+        <div class="card ensemble-card"><button type="button" id="rc9-ensemble-calendar" class="btn-secondary btn-full">Abonnement calendrier</button></div><div class="card ensemble-card">
           <div class="ensemble-card-heading"><h3>Rappels de l’ensemble</h3></div><button type="button" class="btn-secondary btn-full" id="ensemble-account-notifications">Gérer dans mon compte</button><div>
           <div hidden id="push-status-msg" class="ensemble-help" role="status"></div>
           <div class="ensemble-setting-actions hidden">
