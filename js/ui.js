@@ -67,7 +67,11 @@ export function buildConcertFieldsHtml(prefix) {
 export function bindTypeSelector(holder, onChange) {
   holder.innerHTML = buildTypeSelectorHtml(holder.dataset.label || C18.t("Nature de l'événement"));
   holder.dataset.value = "rehearsal";
+  const group = holder.querySelector(".type-selector-group");
+  group.setAttribute("role", "group");
+  group.setAttribute("aria-label", holder.querySelector("label").textContent);
   holder.querySelectorAll(".type-btn").forEach((btn) => {
+    btn.setAttribute("aria-pressed", String(btn.dataset.etype === holder.dataset.value));
     btn.addEventListener("click", () => {
       haptic();
       setEventTypeValue(holder, btn.dataset.etype, onChange);
@@ -78,7 +82,10 @@ export function bindTypeSelector(holder, onChange) {
 export function setEventTypeValue(holder, type, onChange) {
   const valid = EVENT_TYPES[type] ? type : "rehearsal";
   holder.dataset.value = valid;
-  holder.querySelectorAll(".type-btn").forEach((b) => b.classList.toggle("active", b.dataset.etype === valid));
+  holder.querySelectorAll(".type-btn").forEach((b) => {
+    b.classList.toggle("active", b.dataset.etype === valid);
+    b.setAttribute("aria-pressed", String(b.dataset.etype === valid));
+  });
   if (onChange) onChange(valid);
 }
 
@@ -306,7 +313,7 @@ export function openConfirmationModal({ title, context, message, confirmLabel = 
   btn.className = `${danger ? "btn-danger" : "btn-primary"} btn-full`;
   btn.disabled = false;
   state.pendingDeleteCallback = onConfirm;
-  $("modal-confirm-delete").classList.add("open");
+  openModal("modal-confirm-delete");
 }
 
 const modalMemory=new Map();
@@ -315,7 +322,8 @@ function activeModal(){const remembered=[...modalMemory.keys()].reverse().map(id
 function requestModalClose(id){const m=$(id),saved=modalMemory.get(id);if(m.querySelector("form")&&saved&&saved.snapshot!==modalSnapshot(m)&&!confirm(C18.t("Abandonner les modifications non enregistrées ?")))return;closeModal(id);}
 export function openModal(id) {
   haptic();
-  const today = new Date().toISOString().split("T")[0];
+  const now = new Date();
+  const today = `${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,"0")}-${String(now.getDate()).padStart(2,"0")}`;
   if (id === "modal-poll") {
     if (!state.refiningFixedDate && !state.selectedCalDates.size) hooks.resetPollSlots();
     renderLocationSuggestions("poll-location-suggestions", "poll-location");
@@ -339,7 +347,28 @@ export function openModal(id) {
     $("edit-ensemble-name").value = state.currentEnsembleData.name || "";
     setFormationField("edit-ensemble-formation", state.currentEnsembleData.formation);
   }
-  const m=$(id);modalMemory.delete(id);modalMemory.set(id,{focus:document.activeElement,snapshot:modalSnapshot(m)});m.classList.add("open");m.setAttribute("role","dialog");m.setAttribute("aria-modal","true");requestAnimationFrame(()=>{if(m.classList.contains("open")&&!m.contains(document.activeElement))m.querySelector(".modal-header button, input:not([type=hidden]), button")?.focus({preventScroll:true});});
+  const m=$(id);
+  const openLayers = [...document.querySelectorAll(".modal-backdrop.open")].filter(el=>el!==m);
+  m.style.zIndex = String(Math.max(49,...openLayers.map(el=>Number(el.style.zIndex)||50))+1);
+  const title=m.querySelector('.modal-title,h2,h3');
+  if(title&&!m.hasAttribute('aria-labelledby')){
+    if(!title.id)title.id=id+'-title';
+    m.setAttribute('aria-labelledby',title.id);
+  }
+  const sheet=m.querySelector('.modal-sheet');
+  if(sheet)sheet.scrollTop=0;
+  for(const body of m.querySelectorAll('.event-body,.proposal-body'))body.scrollTop=0;
+  modalMemory.delete(id);
+  modalMemory.set(id,{focus:document.activeElement,snapshot:modalSnapshot(m)});
+  m.classList.add("open");
+  m.setAttribute("role","dialog");
+  m.setAttribute("aria-modal","true");
+  if(title)title.tabIndex=-1;
+  requestAnimationFrame(()=>{
+    if(activeModal()!==m || m.contains(document.activeElement) || document.querySelector("dialog[open]"))return;
+    const target=title || m.querySelector(".modal-header button, input:not([type=hidden]), button");
+    target?.focus({preventScroll:true});
+  });
 }
 
 // Return in a single-line text field must not publish an unfinished event.
@@ -347,11 +376,11 @@ document.addEventListener('keydown', e=>{if(e.key==='Enter'&&!e.isComposing&&e.t
 export function closeModal(id) {
   if (id === "modal-confirm-delete") state.pendingDeleteCallback = null;
   if (id === "modal-poll") state.refiningPollId = state.refiningFixedDate = null;
-  $(id).classList.remove("open");const saved=modalMemory.get(id);modalMemory.delete(id);if(saved?.focus?.isConnected)saved.focus.focus({preventScroll:true});
+  $(id).classList.remove("open");$(id).style.removeProperty("z-index");const saved=modalMemory.get(id);modalMemory.delete(id);if(saved?.focus?.isConnected)saved.focus.focus({preventScroll:true});
 }
 
 export function initModalGlobalListeners() {
- document.addEventListener("keydown",e=>{const m=activeModal();if(!m)return;if(e.key==="Escape"){e.preventDefault();requestModalClose(m.id);}if(e.key==="Tab"){const items=[...m.querySelectorAll("button,a[href],input,select,textarea,[tabindex]")].filter(x=>!x.disabled&&x.tabIndex>=0&&x.getClientRects().length);if(!items.length)return;const first=items[0],last=items.at(-1);if(e.shiftKey&&(document.activeElement===first||!m.contains(document.activeElement))){e.preventDefault();last.focus();}else if(!e.shiftKey&&(document.activeElement===last||!m.contains(document.activeElement))){e.preventDefault();first.focus();}}});
+ document.addEventListener("keydown",e=>{const m=activeModal();if(!m || document.querySelector("dialog[open]"))return;if(e.key==="Escape"){e.preventDefault();if(m.id==="modal-whats-new")hooks.dismissWhatsNewModal();else requestModalClose(m.id);}if(e.key==="Tab"){const items=[...m.querySelectorAll("button,a[href],input,select,textarea,[tabindex]")].filter(x=>!x.disabled&&x.tabIndex>=0&&x.getClientRects().length);if(!items.length)return;const first=items[0],last=items.at(-1);if(e.shiftKey&&(document.activeElement===first||!items.includes(document.activeElement))){e.preventDefault();last.focus();}else if(!e.shiftKey&&(document.activeElement===last||!m.contains(document.activeElement))){e.preventDefault();first.focus();}}});
   $("btn-execute-delete").addEventListener("click", async () => {
     if (!state.pendingDeleteCallback) return;
     haptic();

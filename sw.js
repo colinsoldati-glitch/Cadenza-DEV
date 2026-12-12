@@ -1,4 +1,4 @@
-const CACHE_NAME = "cadenza-cache-v23.0.0-rc9-DEV";
+const CACHE_NAME = "cadenza-cache-v23.0.0-rc10-DEV";
 const APP_SHELL = [
   "./",
   "./index.html",
@@ -13,6 +13,11 @@ const APP_SHELL = [
   "./favicon.png",
   "./site/founder.webp",
   "./styles.css",
+  "./assets/concerto.svg",
+  "./assets/dm-sans-400.woff",
+  "./assets/dm-sans-700.woff",
+  "./assets/fraunces-400.woff",
+  "./assets/fraunces-400i.woff",
   "./manifest.json",
   "./manifest.de.json",
   "./manifest.en.json",
@@ -38,6 +43,7 @@ const APP_SHELL = [
   "./js/offline-entry.js",
   "./js/offline-page.js",
   "./offline.html",
+  "./js/workspace.js",
   "./js/app.js"
 ];
 

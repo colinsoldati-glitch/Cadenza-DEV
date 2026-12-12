@@ -215,7 +215,11 @@ export async function triggerNativeInstall() {
 export function switchTab(tab) {
   haptic();
   ["agenda", "avail", "ensemble"].forEach((t) => $(`view-${t}`).classList.toggle("hidden", t !== tab));
-  document.querySelectorAll(".tab-item").forEach((b) => b.classList.toggle("active", b.dataset.tab === tab));
+  document.querySelectorAll(".tab-item").forEach(b=>{
+    const active=b.dataset.tab===tab;
+    b.classList.toggle("active",active);
+    b.setAttribute("aria-pressed",String(active));
+  });
 }
 
 // Tutoriel & Onboarding
@@ -226,6 +230,7 @@ export function showInstallTutorial() {
   const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent);
   $("tuto-ios-card").classList.toggle("featured", isIOS);
   $("tuto-android-card").classList.toggle("featured", !isIOS);
+  window.scrollTo(0,0);
   $("view-install-tuto").classList.remove("hidden");
 }
 
@@ -304,10 +309,11 @@ export function showOnboarding() {
   state.verifiedPopupEnsembleId=null; state.currentEnsembleData=null;
   state.unsubscribeEnsemble?.(); state.unsubscribeEnsemble=null; hooks.maybeDisplayLatestAnnouncement();
   ["view-install-tuto", "app-header", "app-nav", "hub-nav", "view-agenda", "view-avail", "view-ensemble"].forEach((id) => $(id).classList.add("hidden"));
+  window.scrollTo(0,0);
   $("view-onboarding").classList.remove("hidden");$("view-onboarding").dataset.choice=$("join-code").value.trim()?"join":"";
 }
 
-export function enterEnsemble(ensembleId, pollId=null, eventId=null) {
+export function enterEnsemble(ensembleId, pollId=null, eventId=null, createAction=null) {
   hideAccountOverview();
   if(!state.session.ensembles[ensembleId])return showHome();
   state.session.activeEnsembleId=ensembleId;saveSession();
@@ -316,11 +322,17 @@ export function enterEnsemble(ensembleId, pollId=null, eventId=null) {
   ["view-install-tuto", "view-onboarding"].forEach((id) => $(id).classList.add("hidden"));
   ["app-header", "app-nav"].forEach((id) => $(id).classList.remove("hidden"));
   $("header-ensemble-name").textContent = state.session.ensembles[ensembleId]?.ensembleName || ensembleId;
-  switchTab(pollId?"avail":"agenda");window.scrollTo(0,0);
+  switchTab(pollId||createAction==="poll"?"avail":"agenda");window.scrollTo(0,0);
+  $("app-header").setAttribute("aria-busy","true");
+  for (const id of ["agenda-list","polls-list","members-list"]) $(id).innerHTML='<div class="rc6-skeleton" aria-hidden="true"></div>';
+  $("agenda-controls").replaceChildren();
+  $("avail-toolbar").classList.add("hidden");
+  $("nav-avail-badge").classList.add("hidden");
 
   if (state.unsubscribeEnsemble) state.unsubscribeEnsemble();
   state.unsubscribeEnsemble = onValue(ref(db, `ensembles/${ensembleId}`), (snap) => {
-    if(state.session.activeEnsembleId!==ensembleId)return;
+    if(state.session.activeEnsembleId!==ensembleId||$("app-nav").classList.contains("hidden"))return;
+    $("app-header").removeAttribute("aria-busy");
     $("firebase-error-banner").classList.add("hidden");
     if (!snap.exists()) {
       showToast(C18.t("Cet ensemble n'existe plus."));
@@ -350,11 +362,16 @@ export function enterEnsemble(ensembleId, pollId=null, eventId=null) {
     }
     hooks.archiveFailedPollsIfNeeded();
     renderAll();
+    if(createAction) {
+      const action=createAction;
+      createAction=null;
+      $(action==="poll"?"btn-open-poll":"btn-open-rehearsal").click();
+    }
     if(eventId){const target=eventId;eventId=null;hooks.openExactEvent?.(target);}
     if(pollId){const target=pollId;pollId=null;hooks.openExactPoll?.(target);}
     state.verifiedPopupEnsembleId=state.currentEnsembleData?.members?.[myId]?ensembleId:null;
     hooks.maybeDisplayLatestAnnouncement();
-  }, err=>{state.verifiedPopupEnsembleId=null;hooks.maybeDisplayLatestAnnouncement();handleFirebaseError(err);});
+  }, err=>{$("app-header").removeAttribute("aria-busy");state.verifiedPopupEnsembleId=null;hooks.maybeDisplayLatestAnnouncement();handleFirebaseError(err);});
 }
 
 async function requestPush(path,body) {
@@ -501,6 +518,7 @@ export function initEnsembleListeners() {
     btn.addEventListener("click", () => {
       const tab = btn.dataset.tab;
       switchTab(tab);
+      window.scrollTo(0,0);
       if (tab === "ensemble") {
         setEnsembleSection("members");
         state.ensembleTapCount++;

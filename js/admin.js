@@ -5,7 +5,7 @@ import {
   state, $, haptic, genId, esc, getVoterDeviceId, getCurrentRespondentLabel,
   showToast, handleFirebaseError, copyTextReliable
 } from "./config.js";
-import { openConfirmationModal, closeModal } from "./ui.js";
+import { openConfirmationModal, openModal, closeModal } from "./ui.js";
 
 export const POPUP_TYPE_META = {
   poll: { label: C18.t("Sondage"), defaultBadge: C18.t("Sondage"), defaultTitle: C18.t("Votre avis sur Cadenza"), defaultSub: C18.t("Quelle option préférez-vous ?") },
@@ -18,7 +18,7 @@ export function openAdminPinPrompt() {
   haptic();
   $("admin-pin-input").value = "";
   $("admin-pin-error").classList.add("hidden");
-  $("modal-admin-pin").classList.add("open");
+  openModal("modal-admin-pin");
   setTimeout(() => $("admin-pin-input").focus(), 80);
 }
 
@@ -220,7 +220,7 @@ export function showWhatsNewModal(ann, isPreview = false) {
   state.selectedUserPollOptionIndex = null;
 
   C18.withLanguage(ann.displayLanguage||language,()=>renderPopupContent(ann, $("modal-whats-new").querySelector('.modal-sheet'), $, isPreview, isPreview?previewQueue:userAnnouncements()));
-  $("modal-whats-new").classList.add("open");
+  openModal("modal-whats-new");
   $("modal-whats-new").querySelector(".modal-sheet").scrollTop=0;
   if(!isPreview)recordView(ann);
 }
@@ -332,7 +332,7 @@ export function maybeDisplayLatestAnnouncement() {
     if(userAnnouncements().some(a=>a.id===state.displayedAnnouncementId)){recordView(state.currentRenderedPopupData);return;}
     closeModal('modal-whats-new');state.displayedAnnouncementId=null;state.currentRenderedPopupData=null;
   }
-  if(adminPublishing||popupSubmitting||document.querySelector('.modal-backdrop.open'))return;
+  if(adminPublishing||popupSubmitting||document.querySelector('.modal-backdrop.open, dialog[open]'))return;
   const seen=seenAnnouncements(), next=userAnnouncements().find(a=>!seen.has(a.id));
   if(next)showWhatsNewModal(next,false);
 }
@@ -800,7 +800,7 @@ export function initAdminListeners() {
       setAdminPopupType(state.adminPopupType);
       switchAdminPortalTab("publish");
       refreshAdminAnnouncementStatusUI();
-      $("modal-admin-portal").classList.add("open");
+      openModal("modal-admin-portal");
     } catch (_) {
       state.verifiedAdminPin = null;
       $("admin-pin-error").classList.remove("hidden");

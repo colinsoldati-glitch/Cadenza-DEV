@@ -1,1 +1,12 @@
-{"private":true,"type":"module","scripts":{"test":"node --test model.test.mjs","test:rules":"node --test rules.test.mjs"},"devDependencies":{"@firebase/rules-unit-testing":"^4.0.0","firebase":"^11.0.0"}}
+{
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test model.test.mjs hub.test.mjs planning.test.mjs startup.test.mjs dev-isolation.test.mjs workspace.test.mjs calendar/calendar.test.mjs",
+    "test:rules": "node --test rules.test.mjs"
+  },
+  "devDependencies": {
+    "@firebase/rules-unit-testing": "^4.0.0",
+    "firebase": "^11.0.0"
+  }
+}

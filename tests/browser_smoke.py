@@ -1,9 +1,10 @@
 from playwright.sync_api import sync_playwright
+from browser_support import launch_chromium, fixture_html
 from pathlib import Path
 from datetime import date,timedelta
 import json, tempfile
 root=Path(__file__).resolve().parent.parent
-output=Path(tempfile.mkdtemp(prefix='cadenza-rc8-ui-'))
+output=Path(tempfile.mkdtemp(prefix='cadenza-rc10-ui-'))
 # Entirely in-memory simulation: no production or external requests. The localhost guard is unit-tested separately.
 today=date.today();ds=lambda n:str(today+timedelta(days=n)); fixture={'accounts':{'u':{'memberships':{'g1':'a','g2':'b'},'absences':{'a1':{'id':'a1','startDate':ds(2),'endDate':ds(3),'reason':'Test'}},'colors':{'g1':'#527eaf'}}},'profileOwners':{'g1':{'a':'u'},'g2':{'b':'u'}},'ensembles':{}}
 for i,mid in [(1,'a'),(2,'b')]:
@@ -15,22 +16,41 @@ mods={
 'firebase-messaging.js':'export const isSupported=async()=>false,getMessaging=()=>null,getToken=async()=>null,onMessage=()=>{},deleteToken=async()=>true;'
 }
 with sync_playwright() as p:
- b=p.chromium.launch(executable_path='/usr/bin/chromium',headless=True,args=['--no-sandbox','--disable-dev-shm-usage'],timeout=10000)
+ b=launch_chromium(p)
  ctx=b.new_context(viewport={'width':390,'height':844},service_workers='block');page=ctx.new_page();errors=[];page.on('pageerror',lambda e:errors.append(str(e)));page.on('console',lambda m:print('CONSOLE',m.text) if m.type=='error' else None)
  import re,base64
  sources={f.name:f.read_text() for f in (root/'js').glob('*.js') if f.name not in ['offline-entry.js','offline-page.js']};sources.update(mods);sources['config.js']=sources['config.js'].replace('!allowedDevHosts.has(location.hostname) || window.CADENZA_DEV !== true ||','window.CADENZA_DEV !== true ||')
  sources["config.js"]=sources["config.js"].replace("import.meta.url", "'https://dev.cadenzaapp.ch/js/config.js'")
- html=(root/'app/index.html').read_text();html=re.sub(r'<script\b[^>]*>.*?</script>','',html,flags=re.S);html=html.replace('<link rel="stylesheet" href="./styles.css" />','<style>'+(root/'styles.css').read_text()+'</style>');page.set_content(html)
+ html=fixture_html(root);page.set_content(html)
  page.evaluate("""()=>{window.CADENZA_DEV=true;document.documentElement.dataset.environment='dev';let items={cadenza_language_v1:"fr"};Object.defineProperty(window,'localStorage',{value:{getItem:k=>items[k]??null,setItem:(k,v)=>items[k]=String(v),removeItem:k=>delete items[k]}});window.fetch=async()=>new Response(JSON.stringify({links:[]}));window.confirm=()=>true;}""")
  page.evaluate(r"""async sources=>{const urls={};function url(name){if(urls[name])return urls[name];let text=sources[name].replace(/(from\s+)["']([^"']+)["']/g,(_,prefix,dep)=>prefix+'"'+url(dep.split('/').pop())+'"');return urls[name]=URL.createObjectURL(new Blob([text],{type:'text/javascript'}));}await import(url('app.js'));}""",sources)
  page.wait_for_selector('#view-home:not(.hidden)',timeout=10000);page.wait_for_timeout(300)
  assert page.locator('#account-pending button').count()==3
+ assert page.locator('#home-week [data-week-day]').count()==7
+ page.locator('#open-create').click()
+ assert page.locator('#quick-create[open]').is_visible()
+ page.keyboard.press('Escape')
+ assert page.locator('#quick-create').is_hidden()
+ page.locator('#open-create').click()
+ page.select_option('#quick-group','g2')
+ page.locator('#quick-create [data-action=event]').click()
+ page.wait_for_selector('#modal-rehearsal.open')
+ assert page.locator('#header-group').input_value()=='g2'
+ page.locator('#reh-type-holder [data-etype=concert]').click()
+ assert page.locator('#reh-type-holder [aria-pressed=true]').get_attribute('data-etype')=='concert'
+ page.locator('[data-close=modal-rehearsal]').click()
+ page.locator('#nav-home').click()
+ page.wait_for_selector('#home-next [data-event-detail]')
  page.screenshot(path=str(output/'home.png'),full_page=True)
  exact=page.locator('#home-next [data-event-detail]').get_attribute('data-event-detail');page.locator('#home-next [data-event-detail]').click();page.wait_for_selector('#rc8-event-dialog[open]');assert 'Haydn' in page.locator('#rc8-event-content').inner_text();page.screenshot(path=str(output/'event-detail.png'));page.locator('[data-open-exact]').click();page.wait_for_selector('#agenda-list [data-event-id] .agenda-actions');assert page.locator(f'#agenda-list [data-event-id={exact}] .agenda-actions').is_visible();page.locator('#btn-open-rehearsal').click();page.locator('#reh-date').fill(ds(5));page.evaluate('window.confirm=()=>false');page.locator('[data-close=modal-rehearsal]').click();assert page.locator('#modal-rehearsal.open').is_visible();page.evaluate('window.confirm=()=>true');page.locator('[data-close=modal-rehearsal]').click();assert page.locator('#modal-rehearsal').is_hidden();page.locator('#nav-home').click()
 
  page.locator('#home-all-polls').click();assert page.locator('#account-pending button').count()==6
- page.locator('#account-pending button').first.click();page.wait_for_selector('#modal-poll-detail.open');assert page.locator('#poll-detail-content .rc6-warning').is_visible();page.evaluate("document.querySelector('#modal-poll-detail').classList.remove('open')");page.locator('#nav-home').click();
- page.locator('#nav-global-agenda').click();page.locator('[data-calendar-view=week]').click();assert page.locator('#week-grid').is_visible();page.screenshot(path=str(output/'week.png'),full_page=True);page.locator('.rc6-filter summary').click();page.screenshot(path=str(output/'filters.png'));assert page.locator('#agenda-filter').evaluate('(e)=>e.getBoundingClientRect().width>200');page.locator('#filter-none').click();assert page.locator('[data-filter-group]:checked').count()==0;page.locator('#filter-all').click();assert page.locator('[data-filter-group]:checked').count()==2;page.locator('[data-filter-group=g1]').uncheck();page.locator('#agenda-show-polls').check();assert page.locator('#week-grid .proposed').count()>0;assert page.locator('#week-grid [data-account-open=g1]').count()==0;page.locator('#filter-all').click();page.locator('.rc6-filter summary').click()
+ page.locator('#account-pending button').first.click();page.wait_for_selector('#modal-poll-detail.open');assert page.locator('#poll-detail-content .rc6-warning').is_visible();page.keyboard.press('Escape');page.locator('#nav-home').click();
+ page.locator('#nav-global-agenda').click();page.locator('[data-calendar-view=week]').click();assert page.locator('#week-grid').is_visible()
+ # The fixture is two days in the future. On weekends it falls in the next week.
+ if today.weekday()>=5:page.locator('#month-next').click()
+ page.locator('#week-grid [data-day="'+ds(2)+'"]').click()
+ page.screenshot(path=str(output/'week.png'),full_page=True);page.locator('.rc6-filter summary').click();page.screenshot(path=str(output/'filters.png'));assert page.locator('#agenda-filter').evaluate('(e)=>e.getBoundingClientRect().width>200');page.locator('#filter-none').click();assert page.locator('[data-filter-group]:checked').count()==0;page.locator('#filter-all').click();assert page.locator('[data-filter-group]:checked').count()==2;page.locator('[data-filter-group=g1]').uncheck();page.locator('#agenda-show-polls').check();assert page.locator('#week-grid .proposed').count()>0;assert page.locator('#week-grid [data-account-open=g1]').count()==0;page.locator('#filter-all').click();page.locator('.rc6-filter summary').click()
  page.locator('[data-calendar-view=month]').click();assert page.locator('#account-events .rc6-map-links').count()==0;page.screenshot(path=str(output/'agenda.png'));assert page.locator('#month-grid .rc8-proposed-dot').count()>0;page.locator('#month-grid [data-day]').first.click();page.locator('#agenda-date-absence').click();assert page.locator('#global-absence-panel').is_visible();assert page.locator('#account-start').input_value()
  page.locator('#nav-groups').click();page.locator('.rc6-group-options summary').first.click();page.locator('[data-group-favorite]').first.check();page.wait_for_timeout(300);page.screenshot(path=str(output/'groups.png'),full_page=True)
  page.locator('#nav-account').click();page.screenshot(path=str(output/'account.png'),full_page=True);page.locator('[data-account-page=appearance]').click();page.locator('#account-theme').select_option('dark');assert page.locator('html').get_attribute('data-theme')=='dark';page.locator('#account-back').click();page.locator('[data-account-page=storage]').click();page.locator('#account-offline').check();page.wait_for_timeout(200);assert page.evaluate('!!localStorage.getItem("cadenza_rc6_offline")');page.locator('#account-offline-clear').click();assert not page.evaluate('!!localStorage.getItem("cadenza_rc6_offline")');page.locator('#nav-home').click();page.locator('#home-all-polls').click();page.wait_for_timeout(1800);page.set_viewport_size({'width':1440,'height':900});page.screenshot(path=str(output/'desktop.png'),full_page=True);print('BROWSER errors:',errors);assert not errors,errors

@@ -1,3 +1,11 @@
+# Cadenza v23.0.0-rc10-DEV
+
+Pour la refonte de l’interface et la mise à jour depuis la RC9, lire le [guide RC10](GUIDE-RC10-DEV.md). La configuration des services et les règles de données restent inchangées.
+
+Les consignes qui suivent sont conservées comme historique des versions précédentes.
+
+---
+
 # Cadenza DEV — protocole de test
 
 Site : https://dev.cadenzaapp.ch/app/ — Firebase : `quatuorsync`.

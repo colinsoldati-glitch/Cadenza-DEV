@@ -1,9 +1,10 @@
 from playwright.sync_api import sync_playwright
+from browser_support import launch_chromium, fixture_html
 from pathlib import Path
 from datetime import date,timedelta
 import json, tempfile
 root=Path(__file__).resolve().parent.parent
-output=Path(tempfile.mkdtemp(prefix='cadenza-rc8-ui-'))
+output=Path(tempfile.mkdtemp(prefix='cadenza-rc10-ui-'))
 # Entirely in-memory simulation: no production or external requests. The localhost guard is unit-tested separately.
 today=date.today();ds=lambda n:str(today+timedelta(days=n)); fixture={'accounts':{'u':{'memberships':{'g1':'a','g2':'b'},'absences':{'a1':{'id':'a1','startDate':ds(2),'endDate':ds(3),'reason':'Test'}},'colors':{'g1':'#527eaf'}}},'profileOwners':{'g1':{'a':'u'},'g2':{'b':'u'}},'ensembles':{}}
 for i,mid in [(1,'a'),(2,'b')]:
@@ -15,12 +16,12 @@ mods={
 'firebase-messaging.js':'export const isSupported=async()=>false,getMessaging=()=>null,getToken=async()=>null,onMessage=()=>{},deleteToken=async()=>true;'
 }
 with sync_playwright() as p:
- b=p.chromium.launch(executable_path='/usr/bin/chromium',headless=True,args=['--no-sandbox','--disable-dev-shm-usage'],timeout=10000)
+ b=launch_chromium(p)
  ctx=b.new_context(viewport={'width':390,'height':844},service_workers='block');page=ctx.new_page();errors=[];page.on('pageerror',lambda e:errors.append(str(e)));page.on('console',lambda m:print('CONSOLE',m.text) if m.type=='error' else None)
  import re,base64
  sources={f.name:f.read_text() for f in (root/'js').glob('*.js') if f.name not in ['offline-entry.js','offline-page.js']};sources.update(mods);sources['config.js']=sources['config.js'].replace('!allowedDevHosts.has(location.hostname) || window.CADENZA_DEV !== true ||','window.CADENZA_DEV !== true ||')
  sources["config.js"]=sources["config.js"].replace("import.meta.url", "'https://dev.cadenzaapp.ch/js/config.js'")
- html=(root/'app/index.html').read_text();html=re.sub(r'<script\b[^>]*>.*?</script>','',html,flags=re.S);html=html.replace('<link rel="stylesheet" href="./styles.css" />','<style>'+(root/'styles.css').read_text()+'</style>');page.set_content(html)
+ html=fixture_html(root);page.set_content(html)
  page.evaluate("""()=>{window.CADENZA_DEV=true;document.documentElement.dataset.environment='dev';let items={cadenza_language_v1:"fr"};Object.defineProperty(window,'localStorage',{value:{getItem:k=>items[k]??null,setItem:(k,v)=>items[k]=String(v),removeItem:k=>delete items[k]}});window.fetch=async()=>new Response(JSON.stringify({links:[]}));window.confirm=()=>true;}""")
  page.evaluate(r"""async sources=>{const urls={};function url(name){if(urls[name])return urls[name];let text=sources[name].replace(/(from\s+)["']([^"']+)["']/g,(_,prefix,dep)=>prefix+'"'+url(dep.split('/').pop())+'"');return urls[name]=URL.createObjectURL(new Blob([text],{type:'text/javascript'}));}await import(url('app.js'));}""",sources)
  page.wait_for_selector('#view-home:not(.hidden)',timeout=10000);page.wait_for_timeout(300)

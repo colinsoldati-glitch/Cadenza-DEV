@@ -37,7 +37,7 @@ export function renderAgenda(){
   if(agendaScope!==state.session.activeEnsembleId){agendaScope=state.session.activeEnsembleId;agendaFilter='all';agendaPast=false;agendaExpanded.clear();}
   const container=$('agenda-list'), controls=$('agenda-controls'), today=localDate(), now=new Date(), time=`${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}`;
   const list=Object.values(state.currentEnsembleData.rehearsals||{}).sort((a,b)=>`${a.date}T${a.startTime}`.localeCompare(`${b.date}T${b.startTime}`));
-  const upcoming=list.filter(r=>r.date>today||(r.date===today&&(!r.endTime||r.endTime>=time))), past=list.filter(r=>!upcoming.includes(r)).reverse();
+  const upcoming=list.filter(r=>r.date>today||(r.date===today&&(!r.endTime||r.endTime>=time))), upcomingIds=new Set(upcoming), past=list.filter(r=>!upcomingIds.has(r)).reverse();
   const type=r=>r.eventType||'rehearsal', matches=r=>agendaFilter==='all'||type(r)===agendaFilter;
   const filtered=upcoming.filter(matches), old=past.filter(matches);
   const types=[['all','Tous'],['rehearsal','Répétitions'],['cours','Cours'],['concert','Concerts']];

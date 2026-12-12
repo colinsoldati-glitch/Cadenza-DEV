@@ -190,15 +190,27 @@ export function openPollActionsMenu(poll) {
     { label: C18.t("✕ Supprimer ce créneau"), cls: "danger", fn: () => promptDeletePoll(poll) }
   ];
 
+  const menuIcons={
+    '🕒':'M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0ZM12 7v5l3 2',
+    '✓':'m4 13 5 5 11-12',
+    '🔔':'M18 8a6 6 0 0 0-12 0c0 6-3 7-3 9h18c0-2-3-3-3-9M10 21h4',
+    '✎':'m4 16 12-12 4 4-12 12-5 1zM13 7l4 4',
+    '↩':'M4 9h10c8 0 8 10 1 10H9M9 4 4 9l5 5',
+    '✕':'M4 6h16M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7m4-7v7'
+  };
+  const menuLabel=label=>{
+    const mark=Array.from(label)[0];
+    return menuIcons[mark]?`<svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="${menuIcons[mark]}"/></svg><span>${esc(label.slice(mark.length).trim())}</span>`:esc(label);
+  };
   const listEl = $("poll-actions-list");
-  listEl.innerHTML = actions.map((a, i) => `<button type="button" class="action-sheet-btn ${a.cls || ""}" data-act="${i}">${esc(a.label)}</button>`).join("");
+  listEl.innerHTML = actions.map((a, i) => `<button type="button" class="action-sheet-btn ${a.cls || ""}" data-act="${i}">${menuLabel(a.label)}</button>`).join("");
   listEl.onclick = (e) => {
     const b = e.target.closest("[data-act]");
     if (!b) return;
     closeModal("modal-poll-actions");
     actions[Number(b.dataset.act)]?.fn();
   };
-  $("modal-poll-actions").classList.add("open");
+  openModal("modal-poll-actions");
 }
 
 export async function sendPollReminder(poll, missing) {
@@ -527,7 +539,7 @@ export function openEditPollModal(poll) {
   $("edit-poll-location").value = poll.location || "";
   $("edit-poll-note").value = poll.note || "";
   applyModeState(holder, poll.timeMode || "day", poll.period || "Après-midi", checkEditPollArchiveLock);
-  $("modal-edit-poll").classList.add("open");
+  openModal("modal-edit-poll");
 }
 
 // Suggestions de lieu, notes de vote & validation vers Agenda
@@ -614,7 +626,7 @@ function pollRow(p,members,myId) {
   return `<div class="smart-slot ${m.full?'smart-full':''}" data-poll-card="${esc(p.id)}">
     <div class="smart-slot-main"><div class="smart-slot-info">${pollLocation(p)}<strong class="smart-time">${esc(formatPollTimeLabel(p)||'—')}</strong>${consensusBar(p,members)}<small>${m.full?tr('Tous disponibles'):[m.no?tr('{0} indisponible(s)',m.no):'',m.missing?tr('{0} réponse(s) manquante(s)',m.missing):'',m.maybe?tr('{0} réponse(s) incertaine(s)',m.maybe):''].filter(Boolean).join(' · ')}</small></div>
       ${selectionMode&&!p.votes?.[myId]?`<button type="button" class="btn-secondary smart-select ${selected.has(p.id)?'selected':''}" data-select-poll="${esc(p.id)}" aria-pressed="${selected.has(p.id)}" aria-label="${tr('Sélectionner ce créneau')}">${selected.has(p.id)?'✓':'○'}</button>`:''}
-      <button type="button" class="smart-icon" data-toggle-members="${esc(p.id)}" aria-expanded="${open}" aria-label="${tr('Détails du créneau')}">${open?'⌃':'⌄'}</button><button type="button" class="smart-icon" data-poll-menu="${esc(p.id)}" aria-label="${tr("Plus d'options")}">⋯</button>
+      <button type="button" class="smart-icon" data-toggle-members="${esc(p.id)}" aria-expanded="${open}" aria-label="${tr('Détails du créneau')}"><svg class="glyph" aria-hidden="true" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></button><button type="button" class="smart-icon" data-poll-menu="${esc(p.id)}" aria-label="${tr("Plus d'options")}">⋯</button>
     </div>
     ${!p.votes?.[myId]||open?voteButtons(p,myId):`<button type="button" class="smart-my-vote ${p.votes[myId]}" data-toggle-members="${esc(p.id)}" aria-label="${tr('Modifier mon vote')}"><span>${symbols[p.votes[myId]]||'○'} ${tr(voteKeys[p.votes[myId]]||'Sans réponse')}</span><small>${tr('Modifier mon vote')}</small></button>`}
     ${m.full?`<div class="smart-ready-actions"><button type="button" class="btn-confirm btn-full" data-confirm-poll="${esc(p.id)}">${tr(broad?'Planifier (choisir l’heure)':'Ajouter à l’agenda')}</button>${broad?`<button type="button" class="btn-secondary" data-refine-poll="${esc(p.id)}">${tr('Préciser les horaires')}</button>`:''}</div>`:''}
@@ -624,7 +636,7 @@ function sectionHtml(key,label,items,members,myId) {
   if (!items.length) return '';
   const closed=collapsed.has(key), groups=new Map();
   [...items].sort((a,b)=>getPollSortKey(a).localeCompare(getPollSortKey(b))).forEach(p=>{const k=p.date+'|'+(p.eventType||'rehearsal');if(!groups.has(k))groups.set(k,[]);groups.get(k).push(p);});
-  return `<section class="smart-section" data-section="${key}"><button type="button" class="smart-section-head" data-toggle-section="${key}" aria-expanded="${!closed}"><span class="section-symbol ${key}">${{ready:'✓',todo:'●',waiting:'◷',blocked:'×'}[key]}</span><strong>${tr(label)}</strong><span class="smart-count">${items.length}</span><span aria-hidden="true">${closed?'⌄':'⌃'}</span></button>${closed?'':[...groups.values()].map(g=>`<article class="card smart-day ${getEventMeta(g[0].eventType).cardCls}"><div class="smart-day-head">${dateTile(g[0].date)}<div><strong>${esc(getEventMeta(g[0].eventType).label)}</strong><small>${esc(formatDateFr(g[0].date))}${g.length>1?' · '+tr('{0} créneaux',g.length):''}</small></div></div>${g.map(p=>pollRow(p,members,myId)).join('')}</article>`).join('')}</section>`;
+  return `<section class="smart-section" data-section="${key}"><button type="button" class="smart-section-head" data-toggle-section="${key}" aria-expanded="${!closed}"><span class="section-symbol ${key}">${{ready:'✓',todo:'●',waiting:'◷',blocked:'×'}[key]}</span><strong>${tr(label)}</strong><span class="smart-count">${items.length}</span><span aria-hidden="true"><svg class="glyph" aria-hidden="true" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></span></button>${closed?'':[...groups.values()].map(g=>`<article class="card smart-day ${getEventMeta(g[0].eventType).cardCls}"><div class="smart-day-head">${dateTile(g[0].date)}<div><strong>${esc(getEventMeta(g[0].eventType).label)}</strong><small>${esc(formatDateFr(g[0].date))}${g.length>1?' · '+tr('{0} créneaux',g.length):''}</small></div></div>${g.map(p=>pollRow(p,members,myId)).join('')}</article>`).join('')}</section>`;
 }
 function archiveHtml(archList,members) {
   return `<div class="smart-archive-intro">${tr('Créneaux clos avec au moins une indisponibilité. Récupérez un créneau si un membre est finalement libre.')}</div>${archList.length?[...archList].sort((a,b)=>(b.archivedAt||0)-(a.archivedAt||0)).map(p=>`<article class="card smart-day archived-card"><div class="smart-day-head">${dateTile(p.date)}<div><strong>${esc(getEventMeta(p.eventType).label)} · ${esc(formatPollTimeLabel(p))}</strong>${pollLocation(p)}${consensusBar(p,members)}</div></div>${p.note?`<p class="program-lines">${esc(p.note)}</p>`:''}<div class="member-votes-list">${members.map(m=>{const v=p.votes?.[m.id];return `<span class="member-chip ${voteKeys[v]?v:''}">${symbols[v]||'○'} ${esc(m.name)}${p.voteNotes?.[m.id]?' · '+esc(p.voteNotes[m.id]):''}</span>`;}).join('')}</div><div class="archive-lock-banner"><span>${tr('Sondage archivé')}</span><div class="archive-actions-group"><button type="button" class="btn-secondary" data-restore-arch="${esc(p.id)}">↻ ${tr('Récupérer')}</button><button type="button" class="btn-del-subtle" data-del-arch="${esc(p.id)}">${tr('Supprimer')}</button></div></div></article>`).join(''):`<div class="empty-state">${tr('Aucun créneau archivé.')}</div>`}`;
@@ -655,7 +667,7 @@ export function renderPolls() {
   document.querySelectorAll('[data-avail-view]').forEach(b=>{const on=!archived&&b.dataset.availView===state.availViewMode;b.classList.toggle('active',on);b.setAttribute('aria-pressed',on);});
   $('btn-avail-archives').textContent=archived?C18.t('Retour aux dates'):C18.t('Archives')+(arch.length?` (${arch.length})`:'');$('btn-avail-archives').setAttribute('aria-pressed',archived);
   const done=active.length-todo.length;
-  $('avail-overview').innerHTML=archived?'':`<div class="rc9-poll-overview"><div class="rc9-poll-progress"><strong>${todo.length?tr(todo.length===1?'1 réponse attendue':'{0} réponses attendues',todo.length):tr(active.length?'Toutes vos réponses sont à jour.':'Aucun vote en attente.')}</strong><span>${done}/${active.length}</span></div>${todo.length?`<button type="button" class="btn-primary" data-start-quick>⚡ ${tr('Vote rapide')}</button>`:''}</div>`;
+  $('avail-overview').innerHTML=archived?'':`<div class="rc9-poll-overview"><div class="rc9-poll-progress"><strong>${todo.length?tr(todo.length===1?'1 réponse attendue':'{0} réponses attendues',todo.length):tr(active.length?'Toutes vos réponses sont à jour.':'Aucun vote en attente.')}</strong>${active.length?`<span class="vote-progress"><progress value="${done}" max="${active.length}" aria-label="${tr('Sondages')}"></progress>${done} / ${active.length}</span>`:''}</div>${todo.length?`<button type="button" class="btn-primary" data-start-quick><svg viewBox="0 0 24 24" class="glyph" aria-hidden="true"><path d="M13 2 4 14h7l-1 8 10-13h-8z"/></svg> ${tr('Vote rapide')}</button>`:''}</div>`;
   const canUndo=lastVote&&active.some(p=>p.id===lastVote.id&&p.votes?.[myId]===lastVote.value)&&!busy;
   $('avail-tools').innerHTML=archived?'':`<div class="smart-tools">${comparing?`<button type="button" class="btn-secondary" data-sort-table>${tr(tableSort==='score'?'Tri : meilleurs créneaux':'Tri : chronologique')} ↕</button>`:todo.length?`<details class="rc8-bulk-menu" ${selectionMode?'open':''}><summary>${tr("Plus d'options")}</summary><button type="button" class="btn-secondary" data-bulk-toggle>${tr(selectionMode?'Quitter la sélection':'Sélection multiple')}</button></details>`:''}${canUndo?`<button type="button" class="btn-secondary" data-undo-vote>↶ ${tr('Annuler le dernier vote')}</button>`:''}</div>${selectionMode&&!comparing?`<div class="smart-bulk"><div class="smart-tools"><strong>${tr('{0} sélectionné(s)',selected.size)}</strong><button type="button" class="btn-secondary" data-select-all>${tr(selected.size===todo.length?'Tout désélectionner':'Tout sélectionner')}</button></div><div class="smart-vote-group">${Object.keys(voteKeys).map(v=>`<button type="button" class="smart-vote ${v}" data-bulk-vote="${v}" ${selected.size&&!busy?'':'disabled'}>${symbols[v]} ${tr(voteKeys[v])}</button>`).join('')}</div></div>`:''}`;
   if(archived)container.innerHTML=archiveHtml(arch,members);
@@ -670,7 +682,7 @@ export function renderPolls() {
   if(state.pendingScrollToPollId){const id=state.pendingScrollToPollId;state.pendingScrollToPollId=null;const el=container.querySelector(`[data-poll-card="${CSS.escape(id)}"]`);if(el)requestAnimationFrame(()=>el.scrollIntoView({block:'center',behavior:'smooth'}));}
 }
 function renderDetail(){const p=state.currentEnsembleData?.polls?.[detailId], members=Object.values(state.currentEnsembleData?.members||{});if(!p||isPollImpossibleAndComplete(p,members)){ $('poll-detail-content').innerHTML=`<p>${tr('Ce créneau n’est plus actif.')}</p>`;return;} $('poll-detail-content').innerHTML=`<div class="smart-day-head">${dateTile(p.date)}<div><strong>${esc(getEventMeta(p.eventType).label)}</strong><small>${esc(formatDateFr(p.date))} · ${esc(formatPollTimeLabel(p))}</small>${pollLocation(p)}${consensusBar(p,members)}</div></div>${adviceMarkup(p)}${voteButtons(p,currentMember())}${pollDetails(p,members,currentMember())}<button type="button" class="btn-secondary btn-full" data-poll-menu="${esc(p.id)}">${tr("Plus d'options")}</button>`;}
-function startQuick(){if(busy)return;quick={ids:[...state.lastRenderedUnvotedPolls].sort((a,b)=>getPollSortKey(a).localeCompare(getPollSortKey(b))).map(p=>p.id), index:0, note:'', skipped:new Set(), answered:new Set()};openModal('modal-quick-vote');renderQuick();$('quick-vote-content').querySelector('button:not([disabled])')?.focus({preventScroll:true});}
+function startQuick(){if(busy)return;quick={ids:[...state.lastRenderedUnvotedPolls].sort((a,b)=>getPollSortKey(a).localeCompare(getPollSortKey(b))).map(p=>p.id), index:0, note:'', skipped:new Set(), answered:new Set()};openModal('modal-quick-vote');renderQuick();}
 function renderQuick(){if(!quick)return; const root=$('quick-vote-content'), myId=currentMember(), members=Object.values(state.currentEnsembleData?.members||{});while(quick.index<quick.ids.length){const p=state.currentEnsembleData?.polls?.[quick.ids[quick.index]];if(p&&!isPollImpossibleAndComplete(p,members)&&!p.votes?.[myId])break;if(p?.votes?.[myId]||quick.answered.has(quick.ids[quick.index]))quick.answered.add(quick.ids[quick.index]);else quick.skipped.add(quick.ids[quick.index]);quick.index++;quick.note='';}
   const focusedNote=document.activeElement?.id==='quick-note', notePos=focusedNote?document.activeElement.selectionStart:null;
   const total=quick.ids.length, p=state.currentEnsembleData?.polls?.[quick.ids[quick.index]];
@@ -704,7 +716,6 @@ export function initPollsListeners() {
   document.querySelectorAll("[data-avail-view]").forEach(btn=>btn.addEventListener('click',()=>{haptic();state.availViewMode=btn.dataset.availView;state.availFilterMode='all';try{localStorage.setItem('cadenza_avail_view_v1',state.availViewMode);}catch(_){}renderPolls();}));
   $('btn-avail-archives').addEventListener('click',()=>{state.availFilterMode=state.availFilterMode==='archived'?'all':'archived';renderPolls();});
   $('avail-toolbar').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.hasAttribute('data-start-quick'))return startQuick();if(b.hasAttribute('data-sort-table')){tableSort=tableSort==='score'?'date':'score';return renderPolls();}if(b.hasAttribute('data-undo-vote'))return undoVote();if(b.hasAttribute('data-bulk-toggle')){selectionMode=!selectionMode;selected.clear();if(selectionMode)collapsed.delete('todo');return renderPolls();}if(b.hasAttribute('data-select-all')){selected=selected.size===state.lastRenderedUnvotedPolls.length?new Set():new Set(state.lastRenderedUnvotedPolls.map(p=>p.id));return renderPolls();}if(b.dataset.bulkVote)return bulkVote(b.dataset.bulkVote);});
-  document.addEventListener('keydown',e=>{if(e.key==='Escape'){for(const id of ['modal-poll-detail','modal-quick-vote'])if($(id).classList.contains('open')){closeModal(id);break;}}});
   $('quick-vote-content').addEventListener('input',e=>{if(e.target.id==='quick-note'&&quick)quick.note=e.target.value;});
   $('quick-vote-content').addEventListener('click',async e=>{const b=e.target.closest('button');if(!b||!quick||busy)return;if(b.hasAttribute('data-undo-vote'))return undoVote();if(b.hasAttribute('data-quick-skip')){quick.skipped.add(quick.ids[quick.index]);quick.index++;quick.note='';return renderQuick();}if(b.hasAttribute('data-quick-prev')){let i=quick.index-1;while(i>=0&&(!state.currentEnsembleData?.polls?.[quick.ids[i]]||state.currentEnsembleData.polls[quick.ids[i]].votes?.[currentMember()]))i--;if(i>=0){quick.index=i;quick.note='';}return renderQuick();}if(b.dataset.quickVote){const q=quick,id=b.dataset.quickVote;const note=q.note;const ok=await writeVote(id,b.dataset.val,note||undefined);if(ok&&q===quick){q.answered.add(id);q.skipped.delete(id);q.index=Math.max(q.index,q.ids.indexOf(id)+1);q.note='';renderQuick();}}});
   $("poll-archive-lock-warning").addEventListener("click", (e) => {
@@ -842,7 +853,7 @@ export function initPollsListeners() {
     if(btn.hasAttribute('data-empty-add-poll')){resetPollSlots();return openModal('modal-poll');}
     if(d.toggleSection){collapsed.has(d.toggleSection)?collapsed.delete(d.toggleSection):collapsed.add(d.toggleSection);return renderPolls();}
     if(d.selectPoll){selected.has(d.selectPoll)?selected.delete(d.selectPoll):selected.add(d.selectPoll);return renderPolls();}
-    if(d.detailPoll){detailId=d.detailPoll;openModal('modal-poll-detail');renderDetail();$('poll-detail-content').querySelector('button')?.focus({preventScroll:true});return;}
+    if(d.detailPoll){detailId=d.detailPoll;openModal('modal-poll-detail');renderDetail();return;}
     if(d.restoreArch)return promptRestoreArchivedPoll(arch[d.restoreArch]);if(d.delArch)return promptDeleteArchivedPoll(arch[d.delArch]);
     if(d.vote){const p=polls[d.vote];if(p?.votes?.[currentMember()]===d.val){if(btn.closest('#poll-detail-content'))closeModal('modal-poll-detail');return promptClearMyVote(p);}return writeVote(d.vote,d.val);}
     if(d.toggleMembers){state.expandedMemberLists.has(d.toggleMembers)?state.expandedMemberLists.delete(d.toggleMembers):state.expandedMemberLists.add(d.toggleMembers);return renderPolls();}
@@ -856,4 +867,4 @@ export function initPollsListeners() {
   $("btn-open-poll").addEventListener("click", () => { resetPollSlots(); openModal("modal-poll"); });
 }
 
-export function openExactPoll(id){resetSmartScope();state.availFilterMode="all";collapsed.delete("todo");renderPolls();if(!state.currentEnsembleData?.polls?.[id])return showToast(tr("Ce créneau n’est plus actif."));detailId=id;openModal("modal-poll-detail");renderDetail();$("poll-detail-content").querySelector("button")?.focus({preventScroll:true});}
+export function openExactPoll(id){resetSmartScope();state.availFilterMode="all";collapsed.delete("todo");renderPolls();if(!state.currentEnsembleData?.polls?.[id])return showToast(tr("Ce créneau n’est plus actif."));detailId=id;openModal("modal-poll-detail");renderDetail();}
